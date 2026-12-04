@@ -1,19 +1,25 @@
 package ru.course.cityservices
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -29,13 +35,20 @@ import kotlin.time.Duration.Companion.seconds
 @Composable
 fun CityServicesApp() {
     var screen by remember { mutableStateOf("splash") }
+    var restoreAttempt by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
 
     // Восстановление сохраненной сессии
-    LaunchedEffect(Unit) {
-        val restored = ServiceLocator.restoreSession()
-
-        screen = if (restored) "services" else "login"
+    LaunchedEffect(restoreAttempt) {
+        screen = "splash"
+        try {
+            val restored = ServiceLocator.restoreSession()
+            screen = if (restored) "services" else "login"
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            screen = "session_error"
+        }
     }
 
     // Опрос сервера живет прямо в корневой композиции.
@@ -54,6 +67,8 @@ fun CityServicesApp() {
         Box(modifier = Modifier.padding(paddingValues = innerPadding)) {
             when (screen) {
                 "splash" -> SplashScreen()
+
+                "session_error" -> SessionRestoreErrorScreen(onRetry = { restoreAttempt++ })
 
                 "login" -> LoginScreen(source = ServiceLocator, onLoggedIn = { screen = "services" })
 
@@ -114,6 +129,18 @@ fun CityServicesApp() {
                 "notifications" -> NotificationsScreen(onBack = { screen = "services" })
             }
         }
+    }
+}
+
+@Composable
+private fun SessionRestoreErrorScreen(onRetry: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text("Не удалось восстановить сеанс. Попробуйте ещё раз.")
+        Button(onClick = onRetry) { Text("Повторить") }
     }
 }
 
