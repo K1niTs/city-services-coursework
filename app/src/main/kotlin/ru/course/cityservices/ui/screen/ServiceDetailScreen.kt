@@ -23,12 +23,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import ru.course.cityservices.core.ServiceLocator
+import ru.course.cityservices.domain.RequestSubmissionSource
 import ru.course.cityservices.model.ServiceResponse
 
 @Composable
 fun ServiceDetailScreen(
     service: ServiceResponse,
+    submission: RequestSubmissionSource,
     onBack: () -> Unit,
     onCreated: () -> Unit
 ) {
@@ -103,7 +104,7 @@ fun ServiceDetailScreen(
 
                     scope.launch {
                         try {
-                            val result = ServiceLocator.submitRequest(
+                            val result = submission.submitRequest(
                                 serviceId = service.id,
                                 comment = comment,
                                 address = address,

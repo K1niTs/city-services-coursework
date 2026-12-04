@@ -95,6 +95,7 @@ fun CityServicesApp() {
                     if (service != null) {
                         ServiceDetailScreen(
                             service = service,
+                            submission = ServiceLocator,
                             onBack = { screen = "services" },
                             onCreated = { screen = "requests" }
                         )
