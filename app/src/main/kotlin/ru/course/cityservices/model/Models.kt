@@ -17,7 +17,6 @@ data class RequestResponse(
     val comment: String,
     val address: String,
     val createdAt: Instant,
-    val submissionState: String = RequestSubmissionState.CONFIRMED,
 )
 
 data class RequestItem(

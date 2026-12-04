@@ -53,7 +53,7 @@ class RequestHistoryRepositoryTest {
 
     @Test
     fun `server match confirms legacy record without status notification`() = runTest {
-        dao.insert(request(1, 1, "Создана").copy(submissionState = RequestSubmissionState.LEGACY).toEntity())
+        dao.insert(request(1, 1, "Создана").toEntity().copy(submissionState = RequestSubmissionState.LEGACY))
         api.requests = listOf(request(1, 1, "Создана"))
 
         assertTrue(repository.refresh(1).isEmpty())

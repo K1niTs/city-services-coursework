@@ -3,10 +3,10 @@ package ru.course.cityservices.data
 import kotlinx.coroutines.CancellationException
 import ru.course.cityservices.analytic.AnalyticsTracker
 import ru.course.cityservices.domain.RequestValidator
-import ru.course.cityservices.model.RequestResponse
 import ru.course.cityservices.model.RequestSubmissionState
 import ru.course.cityservices.network.CityApi
 import ru.course.cityservices.storage.RequestDao
+import ru.course.cityservices.storage.RequestEntity
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -26,7 +26,7 @@ class RequestSubmitter(
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: Exception) {
-            val local = RequestResponse(
+            val local = RequestEntity(
                 id = localId(),
                 userId = userId,
                 serviceId = serviceId,
@@ -36,7 +36,7 @@ class RequestSubmitter(
                 createdAt = now(),
                 submissionState = RequestSubmissionState.UNCONFIRMED,
             )
-            requests.insert(local.toEntity())
+            requests.insert(local)
             analytics.track("request_saved_locally")
             return "Ответ не получен. Заявка сохранена на устройстве; проверьте историю перед повторной отправкой."
         }

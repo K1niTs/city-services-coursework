@@ -12,18 +12,6 @@ fun RequestResponse.toEntity(): RequestEntity = RequestEntity(
     comment = comment,
     address = address,
     createdAt = createdAt,
-    submissionState = submissionState,
-)
-
-fun RequestEntity.toResponse(): RequestResponse = RequestResponse(
-    id = id,
-    userId = userId,
-    serviceId = serviceId,
-    status = status,
-    comment = comment,
-    address = address,
-    createdAt = createdAt,
-    submissionState = submissionState,
 )
 
 fun RequestEntity.toItem(): RequestItem = RequestItem(
