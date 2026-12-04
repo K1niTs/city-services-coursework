@@ -6,6 +6,8 @@ import kotlinx.coroutines.CancellationException
 import ru.course.cityservices.analytic.AnalyticsTracker
 import ru.course.cityservices.analytic.AndroidAnalyticsLogger
 import ru.course.cityservices.data.RequestSubmitter
+import ru.course.cityservices.data.SessionManager
+import ru.course.cityservices.data.LoginResult
 import ru.course.cityservices.domain.RequestSubmissionSource
 import ru.course.cityservices.domain.LoginSource
 import ru.course.cityservices.data.RequestHistoryRepository
@@ -29,6 +31,7 @@ object ServiceLocator : RequestHistorySource, RequestSubmissionSource, LoginSour
     lateinit var api: CityApi
     lateinit var db: AppDatabase
     lateinit var sessions: SessionStore
+    private lateinit var sessionManager: SessionManager
     private lateinit var requestSubmitter: RequestSubmitter
     private lateinit var requestHistory: RequestHistoryRepository
     lateinit var catalog: CatalogRepository
@@ -49,6 +52,7 @@ object ServiceLocator : RequestHistorySource, RequestSubmissionSource, LoginSour
             name = "city-services.db",
         ).addMigrations(AppDatabase.MIGRATION_1_2).build()
         sessions = SessionStore(context = context.applicationContext)
+        sessionManager = SessionManager(api, sessions, analytics)
         requestSubmitter = RequestSubmitter(api, db.requestDao(), analytics)
         requestHistory = RequestHistoryRepository(api, db.requestDao(), analytics)
         catalog = ApiCatalogRepository(api, analytics)
@@ -56,7 +60,7 @@ object ServiceLocator : RequestHistorySource, RequestSubmissionSource, LoginSour
     }
 
     suspend fun restoreSession(): Boolean {
-        val saved = sessions.load() ?: return false
+        val saved = sessionManager.restore() ?: return false
 
         AppState.login(
             userId = saved.userId,
@@ -68,48 +72,18 @@ object ServiceLocator : RequestHistorySource, RequestSubmissionSource, LoginSour
     }
 
     override suspend fun login(username: String, password: String): String? =
-        try {
-            val response = api.login(username = username, password = password)
-
-            if (response.success) {
-                AppState.login(
-                    username = username,
-                    userId = response.userId,
-                    displayName = response.displayName,
-                )
-
-                sessions.save(
-                    username = username,
-                    userId = response.userId,
-                    displayName = response.displayName,
-                )
-                analytics.track(event = "login_success", params = mapOf("user" to username))
-
+        when (val result = sessionManager.login(username, password)) {
+            is LoginResult.Success -> {
+                val session = result.session
+                AppState.login(session.username, session.userId, session.displayName)
                 null
-            } else {
-                analytics.track(
-                    event = "login_failed",
-                    params = mapOf("reason" to (response.error ?: "unknown"))
-                )
-
-                response.error
             }
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
-            analytics.track(
-                event = "login_error",
-                params = mapOf("type" to exception.javaClass.simpleName)
-            )
-
-            "Не удалось выполнить вход. Проверьте соединение."
+            is LoginResult.Failure -> result.message
         }
 
     suspend fun logout() {
-        sessions.clear()
+        sessionManager.logout()
         AppState.reset()
-
-        analytics.track(event = "logout")
     }
 
     override suspend fun submitRequest(serviceId: Long, comment: String, address: String): String? =
