@@ -1,4 +1,4 @@
-﻿package ru.course.cityservices.core
+package ru.course.cityservices.core
 
 import android.content.Context
 import androidx.room.Room
@@ -112,10 +112,9 @@ object ServiceLocator {
         }
 
     suspend fun submitRequest(serviceId: Long, comment: String, address: String): String? {
-        // Валидатор подключен частично - комментарий проверяется, адрес нет (RequestValidator.validateAddress не вызывается)
-        val commentError = RequestValidator.validateComment(comment = comment)
-        if (commentError != null) {
-            return commentError
+        val validationError = RequestValidator.validate(comment = comment, address = address).firstOrNull()
+        if (validationError != null) {
+            return validationError
         }
 
         return try {
@@ -205,4 +204,3 @@ object ServiceLocator {
         return db.requestDao().all()
     }
 }
-

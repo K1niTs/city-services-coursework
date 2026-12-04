@@ -37,6 +37,16 @@ class RequestValidatorTest {
     }
 
     @Test
+    fun `valid comment with blank address returns address error`() {
+        assertEquals(listOf("Адрес не заполнен"), RequestValidator.validate("Road needs repair", "  "))
+    }
+
+    @Test
+    fun `valid request has no validation errors`() {
+        assertEquals(emptyList<String>(), RequestValidator.validate("Road needs repair", "Main street, 12"))
+    }
+
+    @Test
     fun `переход статусов идёт по цепочке`() {
         assertEquals(RequestStatus.ACCEPTED, RequestStatus.CREATED.next())
         assertEquals(RequestStatus.IN_PROGRESS, RequestStatus.ACCEPTED.next())
