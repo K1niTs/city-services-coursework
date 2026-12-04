@@ -9,6 +9,13 @@ data class ServiceResponse(
     val category: String
 )
 
+data class ServiceItem(
+    val id: Long,
+    val title: String,
+    val description: String,
+    val category: String,
+)
+
 data class RequestResponse(
     val id: Long,
     val userId: Long,
