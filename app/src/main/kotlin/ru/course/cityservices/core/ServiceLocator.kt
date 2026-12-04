@@ -16,7 +16,6 @@ import ru.course.cityservices.data.ApiCatalogRepository
 import ru.course.cityservices.data.CatalogRepository
 import ru.course.cityservices.model.NotificationItem
 import ru.course.cityservices.model.RequestItem
-import ru.course.cityservices.network.CityApi
 import ru.course.cityservices.network.FakeApi
 import ru.course.cityservices.state.AppState
 import ru.course.cityservices.storage.AppDatabase
@@ -24,13 +23,9 @@ import ru.course.cityservices.storage.FakeServerIdStore
 import ru.course.cityservices.storage.SessionStore
 import kotlin.time.Clock
 
-// «Бог-объект». Один компонент держит сеть, базу, хранилище сессии и аналитику, выполняет
-// бизнес-операции и при этом ещё и пишет в глобальное состояние.
+// Собирает зависимости приложения и связывает их с текущим состоянием сессии.
 object ServiceLocator : RequestHistorySource, RequestSubmissionSource, LoginSource {
 
-    lateinit var api: CityApi
-    lateinit var db: AppDatabase
-    lateinit var sessions: SessionStore
     private lateinit var sessionManager: SessionManager
     private lateinit var requestSubmitter: RequestSubmitter
     private lateinit var requestHistory: RequestHistoryRepository
@@ -38,20 +33,20 @@ object ServiceLocator : RequestHistorySource, RequestSubmissionSource, LoginSour
         private set
     private var initialized = false
 
-    val analytics = AnalyticsTracker(AndroidAnalyticsLogger())
+    private val analytics = AnalyticsTracker(AndroidAnalyticsLogger())
 
     private var notificationId = 1L
 
     fun init(context: Context) {
         if (initialized) return
         val fakeServerIds = FakeServerIdStore(context.applicationContext)
-        api = FakeApi(nextRequestId = fakeServerIds::nextId)
-        db = Room.databaseBuilder(
+        val api = FakeApi(nextRequestId = fakeServerIds::nextId)
+        val db = Room.databaseBuilder(
             context = context.applicationContext,
             klass = AppDatabase::class.java,
             name = "city-services.db",
         ).addMigrations(AppDatabase.MIGRATION_1_2).build()
-        sessions = SessionStore(context = context.applicationContext)
+        val sessions = SessionStore(context = context.applicationContext)
         sessionManager = SessionManager(api, sessions, analytics)
         requestSubmitter = RequestSubmitter(api, db.requestDao(), analytics)
         requestHistory = RequestHistoryRepository(api, db.requestDao(), analytics)
