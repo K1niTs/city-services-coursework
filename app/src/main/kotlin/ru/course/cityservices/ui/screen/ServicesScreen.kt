@@ -33,18 +33,6 @@ import ru.course.cityservices.model.ServiceResponse
 import ru.course.cityservices.state.AppState
 import ru.course.cityservices.ui.component.ServiceCard
 
-class ServicesViewModel : ViewModel() {
-
-    var services by mutableStateOf<List<ServiceResponse>>(value = emptyList())
-        private set
-
-    fun load() {
-        viewModelScope.launch {
-            ServiceLocator.loadServices()?.let { response -> services = response }
-        }
-    }
-}
-
 @Composable
 fun ServicesScreen(
     onOpen: (ServiceResponse) -> Unit,
