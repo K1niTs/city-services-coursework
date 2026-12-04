@@ -29,48 +29,31 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.launch
-import ru.course.cityservices.core.ServiceLocator
+import ru.course.cityservices.data.RequestHistorySource
 import ru.course.cityservices.domain.RequestStatus
 import ru.course.cityservices.model.RequestResponse
 import ru.course.cityservices.model.RequestSubmissionState
 import ru.course.cityservices.ui.component.StatusBadge
 import ru.course.cityservices.util.TimeFormat
 
-// Эта ViewModel, в отличие от остальных, используется по назначению.
-// Но и она идёт напрямую к бог-объекту, а не к репозиториям
-class RequestsViewModel : ViewModel() {
-
-    var requests by mutableStateOf<List<RequestResponse>>(value = emptyList())
-        private set
-
-    var loading by mutableStateOf(value = false)
-        private set
-
-    fun load() {
-        viewModelScope.launch {
-            loading = true
-
-            requests = ServiceLocator.loadLocalRequests()
-
-            // Сервер: обновит статусы и пополнит глобальные уведомления
-            ServiceLocator.refreshRequests()
-
-            requests = ServiceLocator.loadLocalRequests()
-            loading = false
+@Composable
+fun RequestsScreen(source: RequestHistorySource, sessionGeneration: Long, onBack: () -> Unit) {
+    val factory = remember(source) {
+        object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                require(modelClass == RequestsViewModel::class.java)
+                return RequestsViewModel(source) as T
+            }
         }
     }
-}
-
-@Composable
-fun RequestsScreen(onBack: () -> Unit) {
-    val viewModel: RequestsViewModel = viewModel()
+    val viewModel: RequestsViewModel = viewModel(factory = factory)
     var filter by remember { mutableStateOf(value = "Все") }
 
-    LaunchedEffect(Unit) {
-        viewModel.load()
+    LaunchedEffect(viewModel, sessionGeneration) {
+        viewModel.load(sessionGeneration)
     }
 
     Column(
@@ -96,6 +79,11 @@ fun RequestsScreen(onBack: () -> Unit) {
             onSelect = { newFilter -> filter = newFilter }
         )
         Spacer(modifier = Modifier.height(height = 8.dp))
+
+        viewModel.error?.let { message ->
+            Text(text = message, color = MaterialTheme.colorScheme.error)
+            Spacer(modifier = Modifier.height(height = 8.dp))
+        }
 
         val visible = viewModel.requests
             .filter { request -> filter == "Все" || request.displayStatus() == filter }

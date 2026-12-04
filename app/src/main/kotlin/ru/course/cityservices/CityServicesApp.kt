@@ -104,7 +104,11 @@ fun CityServicesApp() {
                     }
                 }
 
-                "requests" -> RequestsScreen(onBack = { screen = "services" })
+                "requests" -> RequestsScreen(
+                    source = ServiceLocator,
+                    sessionGeneration = AppState.sessionGeneration,
+                    onBack = { screen = "services" },
+                )
 
                 "notifications" -> NotificationsScreen(onBack = { screen = "services" })
             }
