@@ -1,0 +1,91 @@
+﻿package ru.course.cityservices.core
+
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import ru.course.cityservices.analytic.AnalyticsTracker
+import ru.course.cityservices.data.RequestHistoryRepository
+import ru.course.cityservices.data.RequestSubmitter
+import ru.course.cityservices.model.RequestResponse
+import ru.course.cityservices.model.ServiceResponse
+import ru.course.cityservices.network.AuthResponse
+import ru.course.cityservices.network.CityApi
+import ru.course.cityservices.state.AppState
+import ru.course.cityservices.storage.RequestDao
+import ru.course.cityservices.storage.RequestEntity
+import kotlin.time.Instant
+
+class RequestControllerTest {
+    private val gate = CompletableDeferred<Unit>()
+    private val entered = CompletableDeferred<Unit>()
+    private val dao = FakeDao()
+    private val analytics = AnalyticsTracker { _, _ -> }
+    private val api = DelayedApi(gate, entered)
+    private val controller = RequestController(
+        RequestSubmitter(api, dao, analytics),
+        RequestHistoryRepository(api, dao, analytics),
+        AppState,
+    )
+
+    @After
+    fun clearState() = AppState.reset()
+
+    @Test
+    fun `old session refresh does not notify new session`() = runTest {
+        AppState.reset()
+        AppState.login(1L, "First")
+        dao.insert(request("Создана"))
+        val running = async { controller.refreshRequests() }
+        entered.await()
+        AppState.reset()
+        AppState.login(2L, "Second")
+        gate.complete(Unit)
+
+        assertNull(running.await())
+        assertTrue(AppState.notifications.isEmpty())
+        assertNull(AppState.lastError)
+        assertEquals("Принята", dao.forUser(1L).single().status)
+    }
+
+    @Test
+    fun `current session receives status notification`() = runTest {
+        AppState.reset()
+        AppState.login(1L, "First")
+        dao.insert(request("Создана"))
+        gate.complete(Unit)
+
+        assertNull(controller.refreshRequests())
+        assertEquals(1, AppState.notifications.size)
+        assertEquals(10L, AppState.notifications.single().requestId)
+    }
+
+    private fun request(status: String) = RequestEntity(
+        10L, 1L, 1L, status, "Road needs repair", "Main street, 12",
+        Instant.parse("2026-01-01T10:00:00Z"),
+    )
+
+    private class FakeDao : RequestDao {
+        private val records = mutableMapOf<Long, RequestEntity>()
+        override suspend fun insert(request: RequestEntity) { records[request.id] = request }
+        override suspend fun forUser(userId: Long): List<RequestEntity> = records.values.filter { it.userId == userId }
+    }
+
+    private class DelayedApi(
+        private val gate: CompletableDeferred<Unit>,
+        private val entered: CompletableDeferred<Unit>,
+    ) : CityApi {
+        override suspend fun getRequests(userId: Long): List<RequestResponse> {
+            entered.complete(Unit)
+            gate.await()
+            return listOf(RequestResponse(10L, userId, 1L, "Принята", "Road needs repair", "Main street, 12", Instant.parse("2026-01-01T10:00:00Z")))
+        }
+        override suspend fun login(username: String, password: String): AuthResponse = error("Not used")
+        override suspend fun getServices(): List<ServiceResponse> = error("Not used")
+        override suspend fun createRequest(userId: Long, serviceId: Long, comment: String, address: String): RequestResponse = error("Not used")
+    }
+}
