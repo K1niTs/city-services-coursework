@@ -59,7 +59,6 @@ object ServiceLocator : RequestHistorySource, RequestSubmissionSource, LoginSour
 
         AppState.login(
             userId = saved.userId,
-            username = saved.username,
             displayName = saved.displayName,
         )
 
@@ -70,7 +69,7 @@ object ServiceLocator : RequestHistorySource, RequestSubmissionSource, LoginSour
         when (val result = sessionManager.login(username, password)) {
             is LoginResult.Success -> {
                 val session = result.session
-                AppState.login(session.username, session.userId, session.displayName)
+                AppState.login(session.userId, session.displayName)
                 null
             }
             is LoginResult.Failure -> result.message

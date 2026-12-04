@@ -5,9 +5,6 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import ru.course.cityservices.model.NotificationItem
 
 // Глобальное изменяемое состояние.
@@ -21,10 +18,6 @@ object AppState {
     var sessionGeneration: Long = 0
         private set
 
-    // Так правильнее. Используем Kotlin Coroutines, вместо Compose напрямую
-    private var _newUserId: MutableStateFlow<Int> = MutableStateFlow(-1)
-    var newUserId: StateFlow<Int> = _newUserId.asStateFlow()
-
     var lastError by mutableStateOf<String?>(value = null)
 
     val notifications = mutableStateListOf<NotificationItem>()
@@ -36,7 +29,7 @@ object AppState {
         }
     }
 
-    fun login(username: String, userId: Long, displayName: String) {
+    fun login(userId: Long, displayName: String) {
         sessionGeneration++
         this.username = displayName
         this.userId = userId
