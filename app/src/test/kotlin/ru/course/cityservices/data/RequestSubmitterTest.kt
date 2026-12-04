@@ -15,6 +15,7 @@ import ru.course.cityservices.model.ServiceResponse
 import ru.course.cityservices.network.AuthResponse
 import ru.course.cityservices.network.CityApi
 import ru.course.cityservices.storage.RequestDao
+import ru.course.cityservices.storage.RequestEntity
 import java.io.IOException
 import kotlin.time.Instant
 
@@ -121,16 +122,16 @@ class RequestSubmitterTest {
     }
 
     private class FakeRequestDao : RequestDao {
-        val items = mutableListOf<RequestResponse>()
+        val items = mutableListOf<RequestEntity>()
         var failure: Exception? = null
         var insertCalls = 0
-        override suspend fun insert(request: RequestResponse) {
+        override suspend fun insert(request: RequestEntity) {
             insertCalls++
             failure?.let { throw it }
             items += request
         }
-        override suspend fun all(): List<RequestResponse> = items.toList()
-        override suspend fun forUser(userId: Long): List<RequestResponse> = items.filter { it.userId == userId }
+        override suspend fun all(): List<RequestEntity> = items.toList()
+        override suspend fun forUser(userId: Long): List<RequestEntity> = items.filter { it.userId == userId }
         override suspend fun clear() { items.clear() }
     }
 }

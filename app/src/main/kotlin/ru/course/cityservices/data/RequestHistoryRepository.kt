@@ -17,7 +17,7 @@ class RequestHistoryRepository(
 ) {
     private val refreshMutex = Mutex()
 
-    suspend fun loadForUser(userId: Long): List<RequestResponse> = requests.forUser(userId)
+    suspend fun loadForUser(userId: Long): List<RequestResponse> = requests.forUser(userId).map { it.toResponse() }
 
     suspend fun refresh(userId: Long): List<RequestStatusChange> = refreshMutex.withLock {
         val fromServer = api.getRequests(userId)
@@ -28,13 +28,13 @@ class RequestHistoryRepository(
             if (server.userId != userId) continue
             val previous = localById[server.id]
             when {
-                previous == null -> requests.insert(server)
+                previous == null -> requests.insert(server.toEntity())
                 previous.status != server.status -> {
-                    requests.insert(server)
+                    requests.insert(server.toEntity())
                     changes += RequestStatusChange(server.id, previous.status, server.status)
                     analytics.track("request_status_changed", mapOf("requestId" to server.id.toString()))
                 }
-                previous.submissionState != RequestSubmissionState.CONFIRMED -> requests.insert(server)
+                previous.submissionState != RequestSubmissionState.CONFIRMED -> requests.insert(server.toEntity())
             }
         }
         changes

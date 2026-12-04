@@ -36,11 +36,11 @@ class RequestSubmitter(
                 createdAt = now(),
                 submissionState = RequestSubmissionState.UNCONFIRMED,
             )
-            requests.insert(local)
+            requests.insert(local.toEntity())
             analytics.track("request_saved_locally")
             return "Ответ не получен. Заявка сохранена на устройстве; проверьте историю перед повторной отправкой."
         }
-        requests.insert(created)
+        requests.insert(created.toEntity())
         analytics.track("request_created", mapOf("serviceId" to serviceId.toString()))
         return null
     }

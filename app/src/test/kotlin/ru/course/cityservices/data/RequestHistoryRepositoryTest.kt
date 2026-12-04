@@ -13,6 +13,7 @@ import ru.course.cityservices.model.ServiceResponse
 import ru.course.cityservices.network.AuthResponse
 import ru.course.cityservices.network.CityApi
 import ru.course.cityservices.storage.RequestDao
+import ru.course.cityservices.storage.RequestEntity
 import kotlin.time.Instant
 
 class RequestHistoryRepositoryTest {
@@ -25,14 +26,14 @@ class RequestHistoryRepositoryTest {
 
     @Test
     fun `history contains only requests of current user`() = runTest {
-        dao.insert(request(1, 1, "Создана"))
-        dao.insert(request(2, 2, "Создана"))
+        dao.insert(request(1, 1, "Создана").toEntity())
+        dao.insert(request(2, 2, "Создана").toEntity())
         assertEquals(listOf(1L), repository.loadForUser(1).map { it.id })
     }
 
     @Test
     fun `refresh updates matching status and returns change`() = runTest {
-        dao.insert(request(1, 1, "Создана"))
+        dao.insert(request(1, 1, "Создана").toEntity())
         api.requests = listOf(request(1, 1, "Принята"))
 
         val changes = repository.refresh(1)
@@ -52,7 +53,7 @@ class RequestHistoryRepositoryTest {
 
     @Test
     fun `server match confirms legacy record without status notification`() = runTest {
-        dao.insert(request(1, 1, "Создана").copy(submissionState = RequestSubmissionState.LEGACY))
+        dao.insert(request(1, 1, "Создана").copy(submissionState = RequestSubmissionState.LEGACY).toEntity())
         api.requests = listOf(request(1, 1, "Создана"))
 
         assertTrue(repository.refresh(1).isEmpty())
@@ -62,7 +63,7 @@ class RequestHistoryRepositoryTest {
 
     @Test
     fun `overlapping refreshes report a status change only once`() = runTest {
-        dao.insert(request(1, 1, "Создана"))
+        dao.insert(request(1, 1, "Создана").toEntity())
         api.requests = listOf(request(1, 1, "Принята"))
         val entered = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
@@ -96,10 +97,10 @@ class RequestHistoryRepositoryTest {
     }
 
     private class FakeRequestDao : RequestDao {
-        private val items = mutableMapOf<Long, RequestResponse>()
-        override suspend fun insert(request: RequestResponse) { items[request.id] = request }
-        override suspend fun all(): List<RequestResponse> = items.values.toList()
-        override suspend fun forUser(userId: Long): List<RequestResponse> = items.values.filter { it.userId == userId }
+        private val items = mutableMapOf<Long, RequestEntity>()
+        override suspend fun insert(request: RequestEntity) { items[request.id] = request }
+        override suspend fun all(): List<RequestEntity> = items.values.toList()
+        override suspend fun forUser(userId: Long): List<RequestEntity> = items.values.filter { it.userId == userId }
         override suspend fun clear() { items.clear() }
     }
 }

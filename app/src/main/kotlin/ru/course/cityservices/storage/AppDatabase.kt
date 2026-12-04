@@ -5,10 +5,9 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
-import ru.course.cityservices.model.RequestResponse
 
 @Database(
-    entities = [RequestResponse::class],
+    entities = [RequestEntity::class],
     version = 2,
 )
 @TypeConverters(InstantConverter::class)
