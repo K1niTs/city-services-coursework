@@ -7,6 +7,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import ru.course.cityservices.model.ServiceItem
 
@@ -18,6 +20,7 @@ class AppNavigationViewModel : ViewModel() {
     var logoutInProgress by mutableStateOf(false)
         private set
     private var logoutJob: Job? = null
+    private var refreshJob: Job? = null
 
     fun openService(service: ServiceItem) {
         selectedService = service
@@ -27,6 +30,21 @@ class AppNavigationViewModel : ViewModel() {
     fun leaveService(destination: String) {
         selectedService = null
         screen = destination
+    }
+
+    fun startRefreshing(refresh: suspend () -> Unit) {
+        if (refreshJob?.isActive == true) return
+        refreshJob = viewModelScope.launch {
+            while (isActive) {
+                delay(30_000)
+                refresh()
+            }
+        }
+    }
+
+    fun stopRefreshing() {
+        refreshJob?.cancel()
+        refreshJob = null
     }
 
     fun logout(action: suspend () -> Unit) {

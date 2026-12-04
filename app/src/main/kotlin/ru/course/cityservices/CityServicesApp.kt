@@ -10,17 +10,20 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
 import ru.course.cityservices.core.ServiceLocator
 import ru.course.cityservices.state.AppState
 import ru.course.cityservices.ui.AppNavigationViewModel
@@ -29,11 +32,12 @@ import ru.course.cityservices.ui.screen.NotificationsScreen
 import ru.course.cityservices.ui.screen.RequestsScreen
 import ru.course.cityservices.ui.screen.ServiceDetailScreen
 import ru.course.cityservices.ui.screen.ServicesScreen
-import kotlin.time.Duration.Companion.seconds
 
 @Composable
 fun CityServicesApp() {
     val navigation: AppNavigationViewModel = viewModel()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val isLoggedIn = AppState.isLoggedIn
     var restoreAttempt by remember { mutableIntStateOf(0) }
 
     // Восстановление сохраненной сессии
@@ -55,15 +59,23 @@ fun CityServicesApp() {
         }
     }
 
-    // Опрос сервера живет прямо в корневой композиции.
-    // Каждое обновление пишет в глобальное состояние - и экраны, читающие его, перерисовываются целиком
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(duration = 30.seconds)
-
-            if (AppState.isLoggedIn) {
-                ServiceLocator.refreshRequests()
+    DisposableEffect(lifecycleOwner, navigation, isLoggedIn) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> if (isLoggedIn) {
+                    navigation.startRefreshing { ServiceLocator.refreshRequests() }
+                }
+                Lifecycle.Event.ON_STOP -> navigation.stopRefreshing()
+                else -> Unit
             }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        if (isLoggedIn && lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            navigation.startRefreshing { ServiceLocator.refreshRequests() }
+        }
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            navigation.stopRefreshing()
         }
     }
 

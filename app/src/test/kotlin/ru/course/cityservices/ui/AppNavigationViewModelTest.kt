@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -62,5 +63,24 @@ class AppNavigationViewModelTest {
         assertFalse(navigation.logoutInProgress)
         assertEquals("services", navigation.screen)
         assertEquals("Не удалось завершить сеанс", navigation.logoutError)
+    }
+
+    @Test
+    fun `refresh starts once and stops with lifecycle`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val navigation = AppNavigationViewModel()
+        var refreshes = 0
+        navigation.startRefreshing { refreshes++ }
+        navigation.startRefreshing { refreshes++ }
+        runCurrent()
+
+        advanceTimeBy(30_000)
+        runCurrent()
+        assertEquals(1, refreshes)
+
+        navigation.stopRefreshing()
+        advanceTimeBy(60_000)
+        runCurrent()
+        assertEquals(1, refreshes)
     }
 }
