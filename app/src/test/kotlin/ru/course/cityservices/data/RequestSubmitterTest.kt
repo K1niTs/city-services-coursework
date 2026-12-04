@@ -1,0 +1,95 @@
+package ru.course.cityservices.data
+
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+import ru.course.cityservices.analytic.AnalyticsTracker
+import ru.course.cityservices.model.RequestResponse
+import ru.course.cityservices.model.ServiceResponse
+import ru.course.cityservices.network.AuthResponse
+import ru.course.cityservices.network.CityApi
+import ru.course.cityservices.storage.RequestDao
+import java.io.IOException
+import kotlin.time.Instant
+
+class RequestSubmitterTest {
+    private val time = Instant.parse("2026-01-01T10:00:00Z")
+    private val dao = FakeRequestDao()
+    private val api = StubApi()
+    private val events = mutableListOf<String>()
+    private val analytics = AnalyticsTracker { event, _ -> events += event }
+    private val submitter = RequestSubmitter(api, dao, analytics, localId = { 999L }, now = { time })
+
+    @Test
+    fun `successful submission stores server response for current user`() = runTest {
+        val error = submitter.submit(7L, 3L, "Road needs repair", "Main street, 12")
+
+        assertNull(error)
+        assertEquals(7L, dao.items.single().userId)
+        assertEquals(100L, dao.items.single().id)
+        assertEquals(listOf("request_created"), events)
+    }
+
+    @Test
+    fun `invalid address is rejected before contacting api`() = runTest {
+        val error = submitter.submit(7L, 3L, "Road needs repair", " ")
+
+        assertEquals("Адрес не заполнен", error)
+        assertEquals(0, api.calls)
+        assertTrue(dao.items.isEmpty())
+    }
+
+    @Test
+    fun `failed request is saved locally and reported`() = runTest {
+        api.failure = IOException("response lost")
+
+        val error = submitter.submit(7L, 3L, "Road needs repair", "Main street, 12")
+
+        assertEquals("Не удалось отправить заявку. Заявка сохранена локально.", error)
+        assertEquals(999L, dao.items.single().id)
+        assertEquals(7L, dao.items.single().userId)
+        assertEquals(time, dao.items.single().createdAt)
+        assertEquals(listOf("request_saved_locally"), events)
+    }
+
+    @Test
+    fun `cancelled request does not create local record`() = runTest {
+        val cancellation = CancellationException("cancel")
+        api.failure = cancellation
+
+        try {
+            submitter.submit(7L, 3L, "Road needs repair", "Main street, 12")
+            fail("Expected cancellation")
+        } catch (actual: CancellationException) {
+            assertSame(cancellation, actual)
+        }
+        assertTrue(dao.items.isEmpty())
+        assertTrue(events.isEmpty())
+    }
+
+    private inner class StubApi : CityApi {
+        var calls = 0
+        var failure: Exception? = null
+        override suspend fun createRequest(userId: Long, serviceId: Long, comment: String, address: String): RequestResponse {
+            calls++
+            failure?.let { throw it }
+            return RequestResponse(100L, userId, serviceId, "Создана", comment, address, time)
+        }
+        override suspend fun login(username: String, password: String): AuthResponse = error("Not used")
+        override suspend fun getServices(): List<ServiceResponse> = error("Not used")
+        override suspend fun getRequests(userId: Long): List<RequestResponse> = error("Not used")
+    }
+
+    private class FakeRequestDao : RequestDao {
+        val items = mutableListOf<RequestResponse>()
+        override suspend fun insert(request: RequestResponse) { items += request }
+        override suspend fun all(): List<RequestResponse> = items.toList()
+        override suspend fun forUser(userId: Long): List<RequestResponse> = items.filter { it.userId == userId }
+        override suspend fun clear() { items.clear() }
+    }
+}
