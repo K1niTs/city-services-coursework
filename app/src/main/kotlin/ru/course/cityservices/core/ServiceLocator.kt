@@ -7,6 +7,7 @@ import ru.course.cityservices.analytic.AnalyticsTracker
 import ru.course.cityservices.analytic.AndroidAnalyticsLogger
 import ru.course.cityservices.data.RequestSubmitter
 import ru.course.cityservices.domain.RequestSubmissionSource
+import ru.course.cityservices.domain.LoginSource
 import ru.course.cityservices.data.RequestHistoryRepository
 import ru.course.cityservices.data.RequestHistorySource
 import ru.course.cityservices.data.ApiCatalogRepository
@@ -23,7 +24,7 @@ import kotlin.time.Clock
 
 // «Бог-объект». Один компонент держит сеть, базу, хранилище сессии и аналитику, выполняет
 // бизнес-операции и при этом ещё и пишет в глобальное состояние.
-object ServiceLocator : RequestHistorySource, RequestSubmissionSource {
+object ServiceLocator : RequestHistorySource, RequestSubmissionSource, LoginSource {
 
     lateinit var api: CityApi
     lateinit var db: AppDatabase
@@ -66,7 +67,7 @@ object ServiceLocator : RequestHistorySource, RequestSubmissionSource {
         return true
     }
 
-    suspend fun login(username: String, password: String): String? =
+    override suspend fun login(username: String, password: String): String? =
         try {
             val response = api.login(username = username, password = password)
 
