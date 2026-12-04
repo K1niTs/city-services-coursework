@@ -44,4 +44,17 @@ class FakeApiTest {
     fun `catalog contains eight services`() = runTest {
         assertEquals(8, api.getServices().size)
     }
+
+    @Test
+    fun `request identifiers can be supplied across api instances`() = runTest {
+        var nextId = 5000L
+        val firstApi = FakeApi { nextId++ }
+        val secondApi = FakeApi { nextId++ }
+
+        val first = firstApi.createRequest(1L, 1L, "First request", "Main street, 12")
+        val second = secondApi.createRequest(1L, 1L, "Second request", "Main street, 12")
+
+        assertEquals(5000L, first.id)
+        assertEquals(5001L, second.id)
+    }
 }

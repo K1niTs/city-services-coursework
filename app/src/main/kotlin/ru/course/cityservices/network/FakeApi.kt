@@ -19,7 +19,7 @@ import kotlin.time.Duration.Companion.milliseconds
 //   - каждый 7-й вызов getServices падает;
 //   - каждый 11-й вызов login возвращает ошибку сервера;
 //   - каждый 13-й вызов getRequests падает.
-class FakeApi : CityApi {
+class FakeApi(private val nextRequestId: (suspend () -> Long)? = null) : CityApi {
 
     private var calls = 0
 
@@ -194,13 +194,14 @@ class FakeApi : CityApi {
     ): RequestResponse {
         delay(duration = CREATE_DELAY.milliseconds)
         calls++
+        val requestId = nextRequestId?.invoke() ?: nextServerId++
 
         if (calls % 5 == 0) {
             // Имитация сервер принял заявку, но ответ не дошёл до клиента.
             // Заявка регистрируется на сервере, клиент видит ошибку и сохраняет
             // локальную копию с другим id - источник дублей при синхронизации
             serverRequests += RequestResponse(
-                id = nextServerId++,
+                id = requestId,
                 userId = userId,
                 serviceId = serviceId,
                 status = "Создана",
@@ -213,7 +214,7 @@ class FakeApi : CityApi {
         }
 
         val created = RequestResponse(
-            id = nextServerId++,
+            id = requestId,
             userId = userId,
             serviceId = serviceId,
             status = "Создана",
