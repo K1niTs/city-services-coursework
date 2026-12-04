@@ -20,11 +20,8 @@ class RequestSubmitter(
         val error = RequestValidator.validate(comment, address).firstOrNull()
         if (error != null) return error
 
-        return try {
-            val created = api.createRequest(userId, serviceId, comment, address)
-            requests.insert(created)
-            analytics.track("request_created", mapOf("serviceId" to serviceId.toString()))
-            null
+        val created = try {
+            api.createRequest(userId, serviceId, comment, address)
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: Exception) {
@@ -39,7 +36,10 @@ class RequestSubmitter(
             )
             requests.insert(local)
             analytics.track("request_saved_locally")
-            "Не удалось отправить заявку. Заявка сохранена локально."
+            return "Не удалось отправить заявку. Заявка сохранена локально."
         }
+        requests.insert(created)
+        analytics.track("request_created", mapOf("serviceId" to serviceId.toString()))
+        return null
     }
 }

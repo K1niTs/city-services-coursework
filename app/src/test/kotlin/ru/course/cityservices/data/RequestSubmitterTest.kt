@@ -72,6 +72,39 @@ class RequestSubmitterTest {
         assertTrue(events.isEmpty())
     }
 
+    @Test
+    fun `storage failure does not create a second local request`() = runTest {
+        val failure = IllegalStateException("database unavailable")
+        dao.failure = failure
+
+        try {
+            submitter.submit(7L, 3L, "Road needs repair", "Main street, 12")
+            fail("Expected storage failure")
+        } catch (actual: IllegalStateException) {
+            assertSame(failure, actual)
+        }
+
+        assertEquals(1, dao.insertCalls)
+        assertTrue(events.isEmpty())
+    }
+
+    @Test
+    fun `analytics failure does not create a second local request`() = runTest {
+        val failure = IllegalStateException("logger unavailable")
+        val failingAnalytics = AnalyticsTracker { _, _ -> throw failure }
+        val requestSubmitter = RequestSubmitter(api, dao, failingAnalytics, localId = { 999L }, now = { time })
+
+        try {
+            requestSubmitter.submit(7L, 3L, "Road needs repair", "Main street, 12")
+            fail("Expected analytics failure")
+        } catch (actual: IllegalStateException) {
+            assertSame(failure, actual)
+        }
+
+        assertEquals(1, dao.insertCalls)
+        assertEquals(100L, dao.items.single().id)
+    }
+
     private inner class StubApi : CityApi {
         var calls = 0
         var failure: Exception? = null
@@ -87,7 +120,13 @@ class RequestSubmitterTest {
 
     private class FakeRequestDao : RequestDao {
         val items = mutableListOf<RequestResponse>()
-        override suspend fun insert(request: RequestResponse) { items += request }
+        var failure: Exception? = null
+        var insertCalls = 0
+        override suspend fun insert(request: RequestResponse) {
+            insertCalls++
+            failure?.let { throw it }
+            items += request
+        }
         override suspend fun all(): List<RequestResponse> = items.toList()
         override suspend fun forUser(userId: Long): List<RequestResponse> = items.filter { it.userId == userId }
         override suspend fun clear() { items.clear() }
