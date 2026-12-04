@@ -26,7 +26,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ru.course.cityservices.data.CatalogRepository
-import ru.course.cityservices.model.ServiceResponse
+import ru.course.cityservices.model.ServiceItem
 import ru.course.cityservices.ui.component.ServiceCard
 
 @Composable
@@ -35,7 +35,7 @@ fun ServicesScreen(
     username: String,
     unreadCount: Int,
     syncError: String?,
-    onOpen: (ServiceResponse) -> Unit,
+    onOpen: (ServiceItem) -> Unit,
     onRequests: () -> Unit,
     onNotifications: () -> Unit,
     onLogout: () -> Unit

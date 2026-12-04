@@ -24,11 +24,11 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import ru.course.cityservices.domain.RequestSubmissionSource
-import ru.course.cityservices.model.ServiceResponse
+import ru.course.cityservices.model.ServiceItem
 
 @Composable
 fun ServiceDetailScreen(
-    service: ServiceResponse,
+    service: ServiceItem,
     submission: RequestSubmissionSource,
     onBack: () -> Unit,
     onCreated: () -> Unit

@@ -11,12 +11,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import ru.course.cityservices.model.ServiceResponse
+import ru.course.cityservices.model.ServiceItem
 
 @Composable
 fun ServiceCard(
-    service: ServiceResponse,
-    onOpen: (ServiceResponse) -> Unit,
+    service: ServiceItem,
+    onOpen: (ServiceItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Card(

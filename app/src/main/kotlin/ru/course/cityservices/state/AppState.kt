@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import ru.course.cityservices.model.NotificationItem
-import ru.course.cityservices.model.ServiceResponse
+import ru.course.cityservices.model.ServiceItem
 
 // Глобальное изменяемое состояние.
 // Пишут в него ServiceLocator, ViewModel-ы и сами экраны - кто владеет каждым
@@ -26,7 +26,7 @@ object AppState {
     private var _newUserId: MutableStateFlow<Int> = MutableStateFlow(-1)
     var newUserId: StateFlow<Int> = _newUserId.asStateFlow()
 
-    var selectedService by mutableStateOf<ServiceResponse?>(value = null)
+    var selectedService by mutableStateOf<ServiceItem?>(value = null)
     var lastError by mutableStateOf<String?>(value = null)
 
     val notifications = mutableStateListOf<NotificationItem>()

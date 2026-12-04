@@ -1,4 +1,4 @@
-﻿package ru.course.cityservices.ui.screen
+package ru.course.cityservices.ui.screen
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -14,7 +14,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import ru.course.cityservices.data.CatalogRepository
-import ru.course.cityservices.model.ServiceResponse
+import ru.course.cityservices.model.ServiceItem
 import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -25,7 +25,7 @@ class ServicesViewModelTest {
     @Test
     fun `successful load exposes catalog and clears loading`() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-        val service = ServiceResponse(1L, "Lighting", "Broken lamp", "Yard")
+        val service = ServiceItem(1L, "Lighting", "Broken lamp", "Yard")
         val catalog = FakeCatalog(listOf(service))
         val viewModel = ServicesViewModel(catalog)
 
@@ -57,11 +57,11 @@ class ServicesViewModelTest {
     }
 
     private class FakeCatalog(
-        private val services: List<ServiceResponse>,
+        private val services: List<ServiceItem>,
         var fail: Boolean = false,
     ) : CatalogRepository {
         var calls = 0
-        override suspend fun loadServices(): List<ServiceResponse> {
+        override suspend fun loadServices(): List<ServiceItem> {
             calls++
             if (fail) throw IOException("unavailable")
             return services

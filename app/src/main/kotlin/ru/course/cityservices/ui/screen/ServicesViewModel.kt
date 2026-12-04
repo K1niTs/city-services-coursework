@@ -1,4 +1,4 @@
-﻿package ru.course.cityservices.ui.screen
+package ru.course.cityservices.ui.screen
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -8,10 +8,10 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import ru.course.cityservices.data.CatalogRepository
-import ru.course.cityservices.model.ServiceResponse
+import ru.course.cityservices.model.ServiceItem
 
 data class ServicesUiState(
-    val services: List<ServiceResponse> = emptyList(),
+    val services: List<ServiceItem> = emptyList(),
     val loading: Boolean = false,
     val error: String? = null,
 )
