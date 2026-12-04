@@ -158,7 +158,7 @@ object ServiceLocator {
 
         return try {
             val fromServer = api.getRequests(userId = AppState.userId)
-            val local = db.requestDao().all()
+            val local = db.requestDao().forUser(AppState.userId)
             val localById = local.associateBy { request -> request.id }
 
             fromServer.forEach { server ->
@@ -200,7 +200,6 @@ object ServiceLocator {
     }
 
     suspend fun loadLocalRequests(): List<RequestResponse> {
-        // Используется all() - заявки всех пользователей устройства. Фильтр forUser(userId) в DAO существует, но не подключен
-        return db.requestDao().all()
+        return db.requestDao().forUser(AppState.userId)
     }
 }
