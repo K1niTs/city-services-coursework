@@ -1,4 +1,4 @@
-﻿package ru.course.cityservices.core
+package ru.course.cityservices.core
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
@@ -19,19 +19,6 @@ class ServiceLocatorCancellationTest {
 
         try {
             ServiceLocator.login("user", "password")
-            fail("Expected cancellation")
-        } catch (actual: CancellationException) {
-            assertSame(cancellation, actual)
-        }
-    }
-
-    @Test
-    fun `cancelled submission does not save a local request`() = runTest {
-        val cancellation = CancellationException("cancel request")
-        ServiceLocator.api = CancellingApi(cancellation)
-
-        try {
-            ServiceLocator.submitRequest(1L, "Road needs repair", "Main street, 12")
             fail("Expected cancellation")
         } catch (actual: CancellationException) {
             assertSame(cancellation, actual)

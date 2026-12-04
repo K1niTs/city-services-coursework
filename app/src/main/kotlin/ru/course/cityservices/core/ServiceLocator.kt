@@ -5,7 +5,7 @@ import androidx.room.Room
 import kotlinx.coroutines.CancellationException
 import ru.course.cityservices.analytic.AnalyticsTracker
 import ru.course.cityservices.analytic.AndroidAnalyticsLogger
-import ru.course.cityservices.domain.RequestValidator
+import ru.course.cityservices.data.RequestSubmitter
 import ru.course.cityservices.model.NotificationItem
 import ru.course.cityservices.model.RequestResponse
 import ru.course.cityservices.model.ServiceResponse
@@ -23,6 +23,7 @@ object ServiceLocator {
     lateinit var api: CityApi
     lateinit var db: AppDatabase
     lateinit var sessions: SessionStore
+    private lateinit var requestSubmitter: RequestSubmitter
 
     val analytics = AnalyticsTracker(AndroidAnalyticsLogger())
 
@@ -36,6 +37,7 @@ object ServiceLocator {
             name = "city-services.db",
         ).build()
         sessions = SessionStore(context = context.applicationContext)
+        requestSubmitter = RequestSubmitter(api, db.requestDao(), analytics)
     }
 
     suspend fun restoreSession(): Boolean {
@@ -116,49 +118,8 @@ object ServiceLocator {
             null
         }
 
-    suspend fun submitRequest(serviceId: Long, comment: String, address: String): String? {
-        val validationError = RequestValidator.validate(comment = comment, address = address).firstOrNull()
-        if (validationError != null) {
-            return validationError
-        }
-
-        return try {
-            val created = api.createRequest(
-                comment = comment,
-                address = address,
-                serviceId = serviceId,
-                userId = AppState.userId,
-            )
-
-            db.requestDao().insert(request = created)
-            analytics.track(
-                event = "request_created",
-                params = mapOf("serviceId" to serviceId.toString())
-            )
-
-            null
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
-            // Сеть упала. Данные пользователя сохраняем локально.
-            // Идентификатор выдаем сами (текущее время), поэтому при синхронизации та же заявка с сервера (с серверным id) станет дублем.
-            // Повторной отправки нет - локальная заявка навсегда остаётся «Создана»
-            val local = RequestResponse(
-                id = System.currentTimeMillis(),
-                userId = AppState.userId,
-                serviceId = serviceId,
-                status = "Создана",
-                comment = comment,
-                address = address,
-                createdAt = Clock.System.now()
-            )
-
-            db.requestDao().insert(request = local)
-            analytics.track(event = "request_saved_locally")
-
-            "Не удалось отправить заявку. Заявка сохранена локально."
-        }
-    }
+    suspend fun submitRequest(serviceId: Long, comment: String, address: String): String? =
+        requestSubmitter.submit(AppState.userId, serviceId, comment, address)
 
     suspend fun refreshRequests(): String? {
         if (!AppState.isLoggedIn) return null
