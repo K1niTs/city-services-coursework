@@ -24,7 +24,6 @@ object AppState {
     private var _newUserId: MutableStateFlow<Int> = MutableStateFlow(-1)
     var newUserId: StateFlow<Int> = _newUserId.asStateFlow()
 
-    var services by mutableStateOf<List<ServiceResponse>>(value = emptyList())
     var selectedService by mutableStateOf<ServiceResponse?>(value = null)
     var lastError by mutableStateOf<String?>(value = null)
 
@@ -41,7 +40,6 @@ object AppState {
         this.username = displayName
         this.userId = userId
         this.isLoggedIn = true
-        this.services = emptyList()
         this.selectedService = null
         this.lastError = null
     }
@@ -50,7 +48,6 @@ object AppState {
         isLoggedIn = false
         username = ""
         userId = -1L
-        services = emptyList()
         selectedService = null
         lastError = null
         notifications.clear()

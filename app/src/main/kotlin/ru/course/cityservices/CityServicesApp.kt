@@ -57,6 +57,10 @@ fun CityServicesApp() {
                 "login" -> LoginScreen(onLoggedIn = { screen = "services" })
 
                 "services" -> ServicesScreen(
+                    catalog = ServiceLocator.catalog,
+                    username = AppState.username,
+                    unreadCount = AppState.notifications.count { !it.isRead },
+                    syncError = AppState.lastError,
                     onOpen = { service ->
                         // Параметры перехода кладутся в глобальное состояние
                         AppState.selectedService = service

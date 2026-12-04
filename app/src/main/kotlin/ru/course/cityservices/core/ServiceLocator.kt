@@ -6,9 +6,10 @@ import kotlinx.coroutines.CancellationException
 import ru.course.cityservices.analytic.AnalyticsTracker
 import ru.course.cityservices.analytic.AndroidAnalyticsLogger
 import ru.course.cityservices.data.RequestSubmitter
+import ru.course.cityservices.data.ApiCatalogRepository
+import ru.course.cityservices.data.CatalogRepository
 import ru.course.cityservices.model.NotificationItem
 import ru.course.cityservices.model.RequestResponse
-import ru.course.cityservices.model.ServiceResponse
 import ru.course.cityservices.network.CityApi
 import ru.course.cityservices.network.FakeApi
 import ru.course.cityservices.state.AppState
@@ -25,12 +26,16 @@ object ServiceLocator {
     lateinit var db: AppDatabase
     lateinit var sessions: SessionStore
     private lateinit var requestSubmitter: RequestSubmitter
+    lateinit var catalog: CatalogRepository
+        private set
+    private var initialized = false
 
     val analytics = AnalyticsTracker(AndroidAnalyticsLogger())
 
     private var notificationId = 1L
 
     fun init(context: Context) {
+        if (initialized) return
         val fakeServerIds = FakeServerIdStore(context.applicationContext)
         api = FakeApi(nextRequestId = fakeServerIds::nextId)
         db = Room.databaseBuilder(
@@ -40,6 +45,8 @@ object ServiceLocator {
         ).build()
         sessions = SessionStore(context = context.applicationContext)
         requestSubmitter = RequestSubmitter(api, db.requestDao(), analytics)
+        catalog = ApiCatalogRepository(api, analytics)
+        initialized = true
     }
 
     suspend fun restoreSession(): Boolean {
@@ -98,27 +105,6 @@ object ServiceLocator {
 
         analytics.track(event = "logout")
     }
-
-    suspend fun loadServices(): List<ServiceResponse>? =
-        try {
-            val loaded = api.getServices()
-
-            AppState.services = loaded
-            AppState.lastError = null
-
-            analytics.track(
-                event = "catalog_loaded",
-                params = mapOf("count" to loaded.size.toString())
-            )
-
-            loaded
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
-            AppState.lastError = "Не удалось загрузить каталог услуг"
-
-            null
-        }
 
     suspend fun submitRequest(serviceId: Long, comment: String, address: String): String? =
         requestSubmitter.submit(AppState.userId, serviceId, comment, address)

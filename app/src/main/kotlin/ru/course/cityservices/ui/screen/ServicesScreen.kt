@@ -18,39 +18,45 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.launch
-import ru.course.cityservices.core.ServiceLocator
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
+import ru.course.cityservices.data.CatalogRepository
 import ru.course.cityservices.model.ServiceResponse
-import ru.course.cityservices.state.AppState
 import ru.course.cityservices.ui.component.ServiceCard
 
 @Composable
 fun ServicesScreen(
+    catalog: CatalogRepository,
+    username: String,
+    unreadCount: Int,
+    syncError: String?,
     onOpen: (ServiceResponse) -> Unit,
     onRequests: () -> Unit,
     onNotifications: () -> Unit,
     onLogout: () -> Unit
 ) {
-    var loading by remember { mutableStateOf(value = true) }
+    val factory = remember(catalog) {
+        object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                require(modelClass == ServicesViewModel::class.java)
+                return ServicesViewModel(catalog) as T
+            }
+        }
+    }
+    val viewModel: ServicesViewModel = viewModel(factory = factory)
 
-    LaunchedEffect(Unit) {
-        loading = true
-        ServiceLocator.loadServices()
-        loading = false
+    LaunchedEffect(viewModel) {
+        viewModel.load()
     }
 
-    // Изменение любой из этих строк (имя, каталог, ошибки, уведомления) перерисовывает экран целиком
-    val services = AppState.services
-    val unread = AppState.notifications.count { item -> !item.isRead }
+    val state = viewModel.state
+    val services = state.services
 
     Column(
         modifier = Modifier
@@ -60,7 +66,7 @@ fun ServicesScreen(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(weight = 1f)) {
                 Text(
-                    text = "Здравствуйте, ${AppState.username}",
+                    text = "Здравствуйте, $username",
                     style = MaterialTheme.typography.headlineSmall,
                 )
                 Text(
@@ -87,11 +93,11 @@ fun ServicesScreen(
                 modifier = Modifier.weight(weight = 1f),
                 onClick = onNotifications,
             ) {
-                Text(text = if (unread > 0) "Уведомления ($unread)" else "Уведомления")
+                Text(text = if (unreadCount > 0) "Уведомления ($unreadCount)" else "Уведомления")
             }
         }
 
-        AppState.lastError?.let { message ->
+        (state.error ?: syncError)?.let { message ->
             Spacer(modifier = Modifier.height(height = 8.dp))
             Text(
                 text = message,
@@ -103,7 +109,7 @@ fun ServicesScreen(
         Spacer(modifier = Modifier.height(height = 12.dp))
 
         when {
-            loading -> {
+            state.loading -> {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -127,17 +133,12 @@ fun ServicesScreen(
 
             else -> {
                 LazyColumn(modifier = Modifier.weight(weight = 1f)) {
-                    // Compose не понимает, какие элементы те же самые. Нужны ключи
-                    items(items = services) { service ->
+                    items(items = services, key = { it.id }) { service ->
                         ServiceCard(
                             modifier = Modifier.padding(vertical = 6.dp),
                             service = service,
                             onOpen = {
-                                // Аналитика вызывается прямо из клика в UI
-                                ServiceLocator.analytics.track(
-                                    event = "service_opened",
-                                    params = mapOf("id" to service.id.toString())
-                                )
+                                viewModel.recordServiceOpened(service.id)
 
                                 onOpen(service)
                             },
