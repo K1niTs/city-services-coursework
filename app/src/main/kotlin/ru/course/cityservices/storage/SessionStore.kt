@@ -7,16 +7,16 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.first
+import ru.course.cityservices.domain.SessionData
+import ru.course.cityservices.domain.SessionStorage
 
 private val Context.sessionStore by preferencesDataStore(name = "session")
 
-data class SessionData(val username: String, val userId: Long, val displayName: String)
-
 // Хранилище сессии на DataStore. Единственный компонент проекта, у которого
 // нормальная ответственность :)
-class SessionStore(private val context: Context) {
+class SessionStore(private val context: Context) : SessionStorage {
 
-    suspend fun save(username: String, userId: Long, displayName: String) {
+    override suspend fun save(username: String, userId: Long, displayName: String) {
         context.sessionStore.edit { prefs ->
             prefs[USER_ID] = userId
             prefs[USERNAME] = username
@@ -24,7 +24,7 @@ class SessionStore(private val context: Context) {
         }
     }
 
-    suspend fun load(): SessionData? {
+    override suspend fun load(): SessionData? {
         val prefs = context.sessionStore.data.first()
         val id = prefs[USER_ID] ?: return null
         val name = prefs[USERNAME] ?: return null
@@ -32,7 +32,7 @@ class SessionStore(private val context: Context) {
         return SessionData(username = name, userId = id, displayName = prefs[DISPLAY_NAME] ?: name)
     }
 
-    suspend fun clear() {
+    override suspend fun clear() {
         context.sessionStore.edit(transform = MutablePreferences::clear)
     }
 
