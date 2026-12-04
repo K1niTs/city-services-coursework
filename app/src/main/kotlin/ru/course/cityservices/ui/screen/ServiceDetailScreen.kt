@@ -21,6 +21,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import ru.course.cityservices.core.ServiceLocator
 import ru.course.cityservices.model.ServiceResponse
@@ -101,13 +102,20 @@ fun ServiceDetailScreen(
                     error = null
 
                     scope.launch {
-                        val result = ServiceLocator.submitRequest(
-                            serviceId = service.id,
-                            comment = comment,
-                            address = address,
-                        )
-                        sending = false
-                        if (result == null) onCreated() else error = result
+                        try {
+                            val result = ServiceLocator.submitRequest(
+                                serviceId = service.id,
+                                comment = comment,
+                                address = address,
+                            )
+                            if (result == null) onCreated() else error = result
+                        } catch (exception: CancellationException) {
+                            throw exception
+                        } catch (exception: Exception) {
+                            error = "Не удалось завершить создание заявки. Проверьте историю заявок."
+                        } finally {
+                            sending = false
+                        }
                     }
                 },
                 enabled = !sending
