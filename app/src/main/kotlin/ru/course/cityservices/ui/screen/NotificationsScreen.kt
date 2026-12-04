@@ -19,11 +19,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import ru.course.cityservices.state.AppState
+import ru.course.cityservices.model.NotificationItem
 import ru.course.cityservices.util.TimeFormat
 
 @Composable
-fun NotificationsScreen(onBack: () -> Unit) {
+fun NotificationsScreen(
+    notifications: List<NotificationItem>,
+    onRead: (Long) -> Unit,
+    onBack: () -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -41,8 +45,6 @@ fun NotificationsScreen(onBack: () -> Unit) {
         }
         Spacer(modifier = Modifier.height(8.dp))
 
-        val notifications = AppState.notifications
-
         if (notifications.isEmpty()) {
             Box(
                 modifier = Modifier
@@ -54,13 +56,12 @@ fun NotificationsScreen(onBack: () -> Unit) {
             }
         } else {
             LazyColumn(modifier = Modifier.weight(weight = 1f)) {
-                // Без key
-                items(items = notifications) { notification ->
+                items(items = notifications, key = { it.id }) { notification ->
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 6.dp),
-                        onClick = { AppState.markNotificationRead(notification.id) }
+                        onClick = { onRead(notification.id) }
                     ) {
                         Column(modifier = Modifier.padding(all = 16.dp)) {
                             Text(

@@ -112,7 +112,11 @@ fun CityServicesApp() {
                     onBack = { navigation.screen = "services" },
                 )
 
-                "notifications" -> NotificationsScreen(onBack = { navigation.screen = "services" })
+                "notifications" -> NotificationsScreen(
+                    notifications = AppState.notifications,
+                    onRead = AppState::markNotificationRead,
+                    onBack = { navigation.screen = "services" },
+                )
             }
         }
     }
