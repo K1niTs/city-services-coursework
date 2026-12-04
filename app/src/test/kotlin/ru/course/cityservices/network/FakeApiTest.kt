@@ -1,54 +1,47 @@
-package ru.course.cityservices.network
+﻿package ru.course.cityservices.network
 
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.fail
 import org.junit.Test
 import java.io.IOException
 
-// 1. Тесты делят один экземпляр FakeApi и зависят от общего счётчика вызовов:
-//    «пятая заявка падает» проходит только если перед ним выполнено ровно
-//    четыре createRequest. Запуск этого теста одного - падение.
-// 2. Порядок выполнения тестов в JUnit не гарантирован: любой другой тест,
-//    тронувший счетчик, ломает ожидания.
-// 3. runBlocking с реальными задержками: набор выполняется несколько секунд.
 class FakeApiTest {
 
+    private val api = FakeApi()
+
     @Test
-    fun `четыре заявки подряд создаются успешно`() = runBlocking {
-        repeat(times = 4) { i ->
+    fun `four requests are created successfully`() = runTest {
+        repeat(4) { index ->
             val created = api.createRequest(
                 userId = 1L,
                 serviceId = 1L,
-                comment = "Заявка номер ${i + 1}",
-                address = "ул. Ленина, 12",
+                comment = "Request ${index + 1}",
+                address = "Main street, 12",
             )
             assertEquals("Создана", created.status)
         }
     }
 
     @Test
-    fun `пятая заявка падает с тайм-аутом`() = runBlocking {
-        // Предположение: перед этим тестом уже выполнено ровно четыре создания
-        try {
-            api.createRequest(
-                userId = 1L,
-                serviceId = 1L,
-                comment = "Пятая заявка",
-                address = "ул. Ленина, 12",
-            )
-            throw AssertionError("Ожидался IOException, но заявка создалась")
-        } catch (expected: IOException) {
-            // ожидаемо
+    fun `fifth request is accepted but its response times out`() = runTest {
+        repeat(4) { index ->
+            api.createRequest(1L, 1L, "Request ${index + 1}", "Main street, 12")
         }
+
+        try {
+            api.createRequest(1L, 1L, "Fifth request", "Main street, 12")
+            fail("Expected a timeout")
+        } catch (_: IOException) {
+            // FakeApi accepts the request before simulating a lost response.
+        }
+
+        val requests = api.getRequests(userId = 1L)
+        assertEquals(1, requests.count { it.comment == "Fifth request" })
     }
 
     @Test
-    fun `каталог содержит восемь услуг`() = runBlocking {
+    fun `catalog contains eight services`() = runTest {
         assertEquals(8, api.getServices().size)
-    }
-
-    companion object {
-
-        private val api = FakeApi()
     }
 }
