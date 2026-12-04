@@ -7,10 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import ru.course.cityservices.model.NotificationItem
 
-// Глобальное изменяемое состояние.
-// Пишут в него ServiceLocator, ViewModel-ы и сами экраны - кто владеет каждым
-// полем и кто имеет право его менять, из кода неочевидно
-object AppState {
+class AppState {
 
     var isLoggedIn by mutableStateOf(value = false)
     var username by mutableStateOf(value = "")

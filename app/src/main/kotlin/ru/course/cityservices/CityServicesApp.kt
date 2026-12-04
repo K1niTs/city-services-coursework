@@ -25,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import ru.course.cityservices.core.ServiceLocator
-import ru.course.cityservices.state.AppState
 import ru.course.cityservices.ui.AppNavigationViewModel
 import ru.course.cityservices.ui.screen.LoginScreen
 import ru.course.cityservices.ui.screen.NotificationsScreen
@@ -36,13 +35,14 @@ import ru.course.cityservices.ui.screen.ServicesScreen
 @Composable
 fun CityServicesApp() {
     val navigation: AppNavigationViewModel = viewModel()
+    val appState = ServiceLocator.state
     val lifecycleOwner = LocalLifecycleOwner.current
-    val isLoggedIn = AppState.isLoggedIn
+    val isLoggedIn = appState.isLoggedIn
     var restoreAttempt by remember { mutableIntStateOf(0) }
 
     // Восстановление сохраненной сессии
     LaunchedEffect(restoreAttempt) {
-        if (AppState.isLoggedIn) {
+        if (appState.isLoggedIn) {
             if (navigation.screen == "splash" && !navigation.logoutInProgress) {
                 navigation.screen = "services"
             }
@@ -90,9 +90,9 @@ fun CityServicesApp() {
 
                 "services" -> ServicesScreen(
                     catalog = ServiceLocator.catalog,
-                    username = AppState.username,
-                    unreadCount = AppState.notifications.count { !it.isRead },
-                    syncError = navigation.logoutError ?: AppState.lastError,
+                    username = appState.username,
+                    unreadCount = appState.notifications.count { !it.isRead },
+                    syncError = navigation.logoutError ?: appState.lastError,
                     onOpen = { service ->
                         navigation.openService(service)
                     },
@@ -120,13 +120,13 @@ fun CityServicesApp() {
 
                 "requests" -> RequestsScreen(
                     source = ServiceLocator.requests,
-                    sessionGeneration = AppState.sessionGeneration,
+                    sessionGeneration = appState.sessionGeneration,
                     onBack = { navigation.screen = "services" },
                 )
 
                 "notifications" -> NotificationsScreen(
-                    notifications = AppState.notifications,
-                    onRead = AppState::markNotificationRead,
+                    notifications = appState.notifications,
+                    onRead = appState::markNotificationRead,
                     onBack = { navigation.screen = "services" },
                 )
             }

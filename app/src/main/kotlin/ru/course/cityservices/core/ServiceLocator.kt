@@ -16,6 +16,8 @@ import ru.course.cityservices.storage.FakeServerIdStore
 import ru.course.cityservices.storage.SessionStore
 
 object ServiceLocator {
+    lateinit var state: AppState
+        private set
     lateinit var catalog: CatalogRepository
         private set
     lateinit var session: SessionController
@@ -37,9 +39,11 @@ object ServiceLocator {
         val submitter = RequestSubmitter(api, database.requestDao(), analytics)
         val history = RequestHistoryRepository(api, database.requestDao(), analytics)
 
+        val appState = AppState()
+        state = appState
         catalog = ApiCatalogRepository(api, analytics)
-        session = SessionController(sessionManager, AppState)
-        requests = RequestController(submitter, history, AppState)
+        session = SessionController(sessionManager, appState)
+        requests = RequestController(submitter, history, appState)
         initialized = true
     }
 }

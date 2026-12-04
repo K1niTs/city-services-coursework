@@ -1,4 +1,4 @@
-﻿package ru.course.cityservices.core
+package ru.course.cityservices.core
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
@@ -21,6 +21,7 @@ import ru.course.cityservices.storage.RequestEntity
 import kotlin.time.Instant
 
 class RequestControllerTest {
+    private val state = AppState()
     private val gate = CompletableDeferred<Unit>()
     private val entered = CompletableDeferred<Unit>()
     private val dao = FakeDao()
@@ -29,39 +30,39 @@ class RequestControllerTest {
     private val controller = RequestController(
         RequestSubmitter(api, dao, analytics),
         RequestHistoryRepository(api, dao, analytics),
-        AppState,
+        state,
     )
 
     @After
-    fun clearState() = AppState.reset()
+    fun clearState() = state.reset()
 
     @Test
     fun `old session refresh does not notify new session`() = runTest {
-        AppState.reset()
-        AppState.login(1L, "First")
+        state.reset()
+        state.login(1L, "First")
         dao.insert(request("Создана"))
         val running = async { controller.refreshRequests() }
         entered.await()
-        AppState.reset()
-        AppState.login(2L, "Second")
+        state.reset()
+        state.login(2L, "Second")
         gate.complete(Unit)
 
         assertNull(running.await())
-        assertTrue(AppState.notifications.isEmpty())
-        assertNull(AppState.lastError)
+        assertTrue(state.notifications.isEmpty())
+        assertNull(state.lastError)
         assertEquals("Принята", dao.forUser(1L).single().status)
     }
 
     @Test
     fun `current session receives status notification`() = runTest {
-        AppState.reset()
-        AppState.login(1L, "First")
+        state.reset()
+        state.login(1L, "First")
         dao.insert(request("Создана"))
         gate.complete(Unit)
 
         assertNull(controller.refreshRequests())
-        assertEquals(1, AppState.notifications.size)
-        assertEquals(10L, AppState.notifications.single().requestId)
+        assertEquals(1, state.notifications.size)
+        assertEquals(10L, state.notifications.single().requestId)
     }
 
     private fun request(status: String) = RequestEntity(
