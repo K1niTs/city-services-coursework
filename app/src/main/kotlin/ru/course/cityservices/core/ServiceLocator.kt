@@ -1,8 +1,9 @@
-package ru.course.cityservices.core
+﻿package ru.course.cityservices.core
 
 import android.content.Context
 import androidx.room.Room
 import ru.course.cityservices.analytic.AnalyticsTracker
+import ru.course.cityservices.analytic.AndroidAnalyticsLogger
 import ru.course.cityservices.domain.RequestValidator
 import ru.course.cityservices.model.NotificationItem
 import ru.course.cityservices.model.RequestResponse
@@ -22,7 +23,7 @@ object ServiceLocator {
     lateinit var db: AppDatabase
     lateinit var sessions: SessionStore
 
-    val analytics = AnalyticsTracker()
+    val analytics = AnalyticsTracker(AndroidAnalyticsLogger())
 
     private var notificationId = 1L
 
@@ -204,3 +205,4 @@ object ServiceLocator {
         return db.requestDao().all()
     }
 }
+

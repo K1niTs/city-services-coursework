@@ -1,23 +1,17 @@
-package ru.course.cityservices.analytic
+﻿package ru.course.cityservices.analytic
 
-import android.util.Log
+fun interface AnalyticsLogger {
+    fun log(event: String, params: Map<String, String>)
+}
 
-// Аналитика пишется в android.util.Log, поэтому её невозможно
-// вызвать из JVM-теста (см. AnalyticsTrackerTest - он падает с «Method d in android.util.Log not mocked»)
-class AnalyticsTracker {
+class AnalyticsTracker(private val logger: AnalyticsLogger) {
 
     private val buffer = mutableListOf<Pair<String, Long>>()
 
     fun track(event: String, params: Map<String, String> = emptyMap()) {
-        Log.d(TAG, "$event $params")
-
+        logger.log(event, params)
         buffer += event to System.currentTimeMillis()
     }
 
     fun recentEvents(): List<Pair<String, Long>> = buffer.toList()
-
-    private companion object {
-
-        const val TAG = "CityAnalytics"
-    }
 }
