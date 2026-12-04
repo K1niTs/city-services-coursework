@@ -30,6 +30,13 @@ object AppState {
 
     val notifications = mutableStateListOf<NotificationItem>()
 
+    fun markNotificationRead(notificationId: Long) {
+        val index = notifications.indexOfFirst { it.id == notificationId }
+        if (index >= 0 && !notifications[index].isRead) {
+            notifications[index] = notifications[index].copy(isRead = true)
+        }
+    }
+
     fun login(username: String, userId: Long, displayName: String) {
         this.username = displayName
         this.userId = userId

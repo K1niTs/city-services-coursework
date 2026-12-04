@@ -27,5 +27,5 @@ data class NotificationItem(
     val requestId: Long,
     val text: String,
     val createdAt: Instant,
-    var isRead: Boolean = false,
+    val isRead: Boolean = false,
 )

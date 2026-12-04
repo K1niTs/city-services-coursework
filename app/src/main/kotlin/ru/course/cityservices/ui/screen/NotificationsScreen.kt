@@ -41,9 +41,6 @@ fun NotificationsScreen(onBack: () -> Unit) {
         }
         Spacer(modifier = Modifier.height(8.dp))
 
-        // mutableStateListOf замечает добавление/удаление, но не замечает
-        // изменение поля isRead у существующего элемента - поэтому счетчик
-        // непрочитанных на экране каталога после клика не обновится
         val notifications = AppState.notifications
 
         if (notifications.isEmpty()) {
@@ -63,7 +60,7 @@ fun NotificationsScreen(onBack: () -> Unit) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 6.dp),
-                        onClick = { notification.isRead = true }
+                        onClick = { AppState.markNotificationRead(notification.id) }
                     ) {
                         Column(modifier = Modifier.padding(all = 16.dp)) {
                             Text(
