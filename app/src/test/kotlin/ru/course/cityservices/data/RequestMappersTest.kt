@@ -20,6 +20,10 @@ class RequestMappersTest {
             submissionState = RequestSubmissionState.UNCONFIRMED,
         )
 
-        assertEquals(original, original.toEntity().toResponse())
+        val entity = original.toEntity()
+        assertEquals(original, entity.toResponse())
+        assertEquals(original.submissionState, entity.toItem().submissionState)
+        assertEquals(original.id, entity.toItem().id)
+        assertEquals(original.status, entity.toItem().status)
     }
 }

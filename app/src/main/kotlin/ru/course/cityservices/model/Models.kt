@@ -20,6 +20,17 @@ data class RequestResponse(
     val submissionState: String = RequestSubmissionState.CONFIRMED,
 )
 
+data class RequestItem(
+    val id: Long,
+    val userId: Long,
+    val serviceId: Long,
+    val status: String,
+    val comment: String,
+    val address: String,
+    val createdAt: Instant,
+    val submissionState: String,
+)
+
 object RequestSubmissionState {
     const val CONFIRMED = "CONFIRMED"
     const val UNCONFIRMED = "UNCONFIRMED"
