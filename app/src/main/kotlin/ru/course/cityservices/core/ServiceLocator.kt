@@ -42,7 +42,7 @@ object ServiceLocator {
             context = context.applicationContext,
             klass = AppDatabase::class.java,
             name = "city-services.db",
-        ).build()
+        ).addMigrations(AppDatabase.MIGRATION_1_2).build()
         sessions = SessionStore(context = context.applicationContext)
         requestSubmitter = RequestSubmitter(api, db.requestDao(), analytics)
         catalog = ApiCatalogRepository(api, analytics)

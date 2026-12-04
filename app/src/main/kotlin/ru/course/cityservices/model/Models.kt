@@ -1,6 +1,7 @@
 package ru.course.cityservices.model
 
 import androidx.room.Entity
+import androidx.room.ColumnInfo
 import androidx.room.PrimaryKey
 import kotlin.time.Instant
 
@@ -20,7 +21,15 @@ data class RequestResponse(
     val comment: String,
     val address: String,
     val createdAt: Instant,
+    @ColumnInfo(defaultValue = "'LEGACY'")
+    val submissionState: String = RequestSubmissionState.CONFIRMED,
 )
+
+object RequestSubmissionState {
+    const val CONFIRMED = "CONFIRMED"
+    const val UNCONFIRMED = "UNCONFIRMED"
+    const val LEGACY = "LEGACY"
+}
 
 data class NotificationItem(
     val id: Long,
