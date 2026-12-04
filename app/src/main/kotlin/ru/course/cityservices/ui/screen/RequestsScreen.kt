@@ -80,17 +80,17 @@ fun RequestsScreen(source: RequestHistorySource, sessionGeneration: Long, onBack
         )
         Spacer(modifier = Modifier.height(height = 8.dp))
 
-        viewModel.error?.let { message ->
+        viewModel.error?.takeIf { viewModel.isCurrentSession(sessionGeneration) }?.let { message ->
             Text(text = message, color = MaterialTheme.colorScheme.error)
             Spacer(modifier = Modifier.height(height = 8.dp))
         }
 
-        val visible = viewModel.requests
+        val visible = viewModel.requestsForSession(sessionGeneration)
             .filter { request -> filter == "Все" || request.displayStatus() == filter }
             .sortedByDescending { response -> response.createdAt }
 
         when {
-            viewModel.loading && visible.isEmpty() -> {
+            (!viewModel.isCurrentSession(sessionGeneration) || viewModel.loading) && visible.isEmpty() -> {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()

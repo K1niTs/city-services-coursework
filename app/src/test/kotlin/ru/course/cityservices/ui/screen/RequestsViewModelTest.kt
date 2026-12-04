@@ -59,6 +59,8 @@ class RequestsViewModelTest {
         val viewModel = RequestsViewModel(source)
         viewModel.load(1)
         advanceUntilIdle()
+        assertEquals(listOf(1L), viewModel.requestsForSession(1).map { it.id })
+        assertTrue(viewModel.requestsForSession(2).isEmpty())
 
         val gate = CompletableDeferred<Unit>()
         source.beforeLoad = { gate.await() }

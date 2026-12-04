@@ -19,9 +19,14 @@ class RequestsViewModel(private val source: RequestHistorySource) : ViewModel() 
     var error by mutableStateOf<String?>(null)
         private set
 
-    private var activeSession: Long? = null
+    private var activeSession by mutableStateOf<Long?>(null)
     private var loadVersion = 0L
     private var loadJob: Job? = null
+
+    fun isCurrentSession(sessionGeneration: Long): Boolean = activeSession == sessionGeneration
+
+    fun requestsForSession(sessionGeneration: Long): List<RequestResponse> =
+        if (isCurrentSession(sessionGeneration)) requests else emptyList()
 
     fun load(sessionGeneration: Long) {
         loadJob?.cancel()
