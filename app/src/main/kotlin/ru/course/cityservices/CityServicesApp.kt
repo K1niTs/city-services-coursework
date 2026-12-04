@@ -12,19 +12,18 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import ru.course.cityservices.core.ServiceLocator
 import ru.course.cityservices.state.AppState
+import ru.course.cityservices.ui.AppNavigationViewModel
 import ru.course.cityservices.ui.screen.LoginScreen
 import ru.course.cityservices.ui.screen.NotificationsScreen
 import ru.course.cityservices.ui.screen.RequestsScreen
@@ -34,20 +33,25 @@ import kotlin.time.Duration.Companion.seconds
 
 @Composable
 fun CityServicesApp() {
-    var screen by remember { mutableStateOf("splash") }
+    val navigation: AppNavigationViewModel = viewModel()
     var restoreAttempt by remember { mutableIntStateOf(0) }
-    val scope = rememberCoroutineScope()
 
     // Восстановление сохраненной сессии
     LaunchedEffect(restoreAttempt) {
-        screen = "splash"
+        if (AppState.isLoggedIn) {
+            if (navigation.screen == "splash" && !navigation.logoutInProgress) {
+                navigation.screen = "services"
+            }
+            return@LaunchedEffect
+        }
+        navigation.screen = "splash"
         try {
             val restored = ServiceLocator.restoreSession()
-            screen = if (restored) "services" else "login"
+            navigation.screen = if (restored) "services" else "login"
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: Exception) {
-            screen = "session_error"
+            navigation.screen = "session_error"
         }
     }
 
@@ -65,68 +69,50 @@ fun CityServicesApp() {
 
     Scaffold { innerPadding ->
         Box(modifier = Modifier.padding(paddingValues = innerPadding)) {
-            when (screen) {
+            when (navigation.screen) {
                 "splash" -> SplashScreen()
 
                 "session_error" -> SessionRestoreErrorScreen(onRetry = { restoreAttempt++ })
 
-                "login" -> LoginScreen(source = ServiceLocator, onLoggedIn = { screen = "services" })
+                "login" -> LoginScreen(source = ServiceLocator, onLoggedIn = { navigation.screen = "services" })
 
                 "services" -> ServicesScreen(
                     catalog = ServiceLocator.catalog,
                     username = AppState.username,
                     unreadCount = AppState.notifications.count { !it.isRead },
-                    syncError = AppState.lastError,
+                    syncError = navigation.logoutError ?: AppState.lastError,
                     onOpen = { service ->
-                        // Параметры перехода кладутся в глобальное состояние
-                        AppState.selectedService = service
-                        screen = "service"
+                        navigation.openService(service)
                     },
-                    onRequests = { screen = "requests" },
-                    onNotifications = { screen = "notifications" },
+                    onRequests = { navigation.screen = "requests" },
+                    onNotifications = { navigation.screen = "notifications" },
                     onLogout = {
-                        screen = "splash"
-                        scope.launch {
-                            try {
-                                ServiceLocator.logout()
-                                screen = "login"
-                            } catch (exception: CancellationException) {
-                                throw exception
-                            } catch (exception: Exception) {
-                                if (AppState.isLoggedIn) {
-                                    AppState.lastError = "Не удалось завершить сеанс"
-                                    screen = "services"
-                                } else {
-                                    screen = "login"
-                                }
-                            }
-                        }
+                        navigation.logout(ServiceLocator::logout)
                     }
                 )
 
                 "service" -> {
-                    val service = AppState.selectedService
+                    val service = navigation.selectedService
 
                     if (service != null) {
                         ServiceDetailScreen(
                             service = service,
                             submission = ServiceLocator,
-                            onBack = { screen = "services" },
-                            onCreated = { screen = "requests" }
+                            onBack = { navigation.leaveService("services") },
+                            onCreated = { navigation.leaveService("requests") }
                         )
                     } else {
-                        // Запись состояния во время композиции
-                        screen = "services"
+                        LaunchedEffect(Unit) { navigation.screen = "services" }
                     }
                 }
 
                 "requests" -> RequestsScreen(
                     source = ServiceLocator,
                     sessionGeneration = AppState.sessionGeneration,
-                    onBack = { screen = "services" },
+                    onBack = { navigation.screen = "services" },
                 )
 
-                "notifications" -> NotificationsScreen(onBack = { screen = "services" })
+                "notifications" -> NotificationsScreen(onBack = { navigation.screen = "services" })
             }
         }
     }

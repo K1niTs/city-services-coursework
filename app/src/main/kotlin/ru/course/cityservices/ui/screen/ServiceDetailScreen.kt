@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -34,8 +35,8 @@ fun ServiceDetailScreen(
     onCreated: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
-    var comment by remember { mutableStateOf(value = "") }
-    var address by remember { mutableStateOf(value = "") }
+    var comment by rememberSaveable(service.id) { mutableStateOf(value = "") }
+    var address by rememberSaveable(service.id) { mutableStateOf(value = "") }
     var error by remember { mutableStateOf<String?>(value = null) }
     var sending by remember { mutableStateOf(value = false) }
 
