@@ -3,7 +3,7 @@
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import ru.course.cityservices.analytic.AnalyticsTracker
-import ru.course.cityservices.model.RequestResponse
+import ru.course.cityservices.model.RequestItem
 import ru.course.cityservices.model.RequestSubmissionState
 import ru.course.cityservices.network.CityApi
 import ru.course.cityservices.storage.RequestDao
@@ -17,7 +17,7 @@ class RequestHistoryRepository(
 ) {
     private val refreshMutex = Mutex()
 
-    suspend fun loadForUser(userId: Long): List<RequestResponse> = requests.forUser(userId).map { it.toResponse() }
+    suspend fun loadForUser(userId: Long): List<RequestItem> = requests.forUser(userId).map { it.toItem() }
 
     suspend fun refresh(userId: Long): List<RequestStatusChange> = refreshMutex.withLock {
         val fromServer = api.getRequests(userId)

@@ -33,7 +33,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ru.course.cityservices.data.RequestHistorySource
 import ru.course.cityservices.domain.RequestStatus
-import ru.course.cityservices.model.RequestResponse
+import ru.course.cityservices.model.RequestItem
 import ru.course.cityservices.model.RequestSubmissionState
 import ru.course.cityservices.ui.component.StatusBadge
 import ru.course.cityservices.util.TimeFormat
@@ -125,7 +125,7 @@ fun RequestsScreen(source: RequestHistorySource, sessionGeneration: Long, onBack
 
 @Composable
 private fun RequestCard(
-    request: RequestResponse,
+    request: RequestItem,
     modifier: Modifier = Modifier,
 ) {
     Card(
@@ -174,7 +174,7 @@ private fun RequestCard(
 
 private const val UNCONFIRMED_STATUS = "Не подтверждена"
 
-internal fun RequestResponse.displayStatus(): String =
+internal fun RequestItem.displayStatus(): String =
     if (submissionState == RequestSubmissionState.CONFIRMED) status else UNCONFIRMED_STATUS
 
 @Composable

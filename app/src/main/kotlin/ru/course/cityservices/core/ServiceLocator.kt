@@ -11,7 +11,7 @@ import ru.course.cityservices.data.RequestHistorySource
 import ru.course.cityservices.data.ApiCatalogRepository
 import ru.course.cityservices.data.CatalogRepository
 import ru.course.cityservices.model.NotificationItem
-import ru.course.cityservices.model.RequestResponse
+import ru.course.cityservices.model.RequestItem
 import ru.course.cityservices.network.CityApi
 import ru.course.cityservices.network.FakeApi
 import ru.course.cityservices.state.AppState
@@ -144,7 +144,7 @@ object ServiceLocator : RequestHistorySource {
         }
     }
 
-    override suspend fun loadLocalRequests(): List<RequestResponse> {
+    override suspend fun loadLocalRequests(): List<RequestItem> {
         return requestHistory.loadForUser(AppState.userId)
     }
 }

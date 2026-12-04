@@ -9,10 +9,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import ru.course.cityservices.data.RequestHistorySource
-import ru.course.cityservices.model.RequestResponse
+import ru.course.cityservices.model.RequestItem
 
 class RequestsViewModel(private val source: RequestHistorySource) : ViewModel() {
-    var requests by mutableStateOf<List<RequestResponse>>(emptyList())
+    var requests by mutableStateOf<List<RequestItem>>(emptyList())
         private set
     var loading by mutableStateOf(false)
         private set
@@ -25,7 +25,7 @@ class RequestsViewModel(private val source: RequestHistorySource) : ViewModel() 
 
     fun isCurrentSession(sessionGeneration: Long): Boolean = activeSession == sessionGeneration
 
-    fun requestsForSession(sessionGeneration: Long): List<RequestResponse> =
+    fun requestsForSession(sessionGeneration: Long): List<RequestItem> =
         if (isCurrentSession(sessionGeneration)) requests else emptyList()
 
     fun load(sessionGeneration: Long) {

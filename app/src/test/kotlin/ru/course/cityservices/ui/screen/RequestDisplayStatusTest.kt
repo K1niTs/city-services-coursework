@@ -1,13 +1,13 @@
-﻿package ru.course.cityservices.ui.screen
+package ru.course.cityservices.ui.screen
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import ru.course.cityservices.model.RequestResponse
+import ru.course.cityservices.model.RequestItem
 import ru.course.cityservices.model.RequestSubmissionState
 import kotlin.time.Instant
 
 class RequestDisplayStatusTest {
-    private val request = RequestResponse(
+    private val request = RequestItem(
         id = 1L,
         userId = 7L,
         serviceId = 3L,

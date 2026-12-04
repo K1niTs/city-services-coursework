@@ -1,4 +1,4 @@
-﻿package ru.course.cityservices.ui.screen
+package ru.course.cityservices.ui.screen
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -15,7 +15,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import ru.course.cityservices.data.RequestHistorySource
-import ru.course.cityservices.model.RequestResponse
+import ru.course.cityservices.model.RequestItem
 import java.io.IOException
 import kotlin.time.Instant
 
@@ -78,18 +78,18 @@ class RequestsViewModelTest {
         assertFalse(viewModel.loading)
     }
 
-    private fun request(id: Long) = RequestResponse(
+    private fun request(id: Long) = RequestItem(
         id, id, 1, "Создана", "Road needs repair", "Main street, 12",
         Instant.parse("2026-01-01T10:00:00Z"),
     )
 
     private class FakeHistory(
-        var items: List<RequestResponse>,
+        var items: List<RequestItem>,
         var refreshError: String? = null,
         var failure: Exception? = null,
     ) : RequestHistorySource {
         var beforeLoad: suspend () -> Unit = {}
-        override suspend fun loadLocalRequests(): List<RequestResponse> {
+        override suspend fun loadLocalRequests(): List<RequestItem> {
             beforeLoad()
             failure?.let { throw it }
             return items
