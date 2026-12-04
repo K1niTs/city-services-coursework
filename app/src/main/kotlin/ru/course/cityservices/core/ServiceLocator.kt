@@ -2,6 +2,7 @@ package ru.course.cityservices.core
 
 import android.content.Context
 import androidx.room.Room
+import kotlinx.coroutines.CancellationException
 import ru.course.cityservices.analytic.AnalyticsTracker
 import ru.course.cityservices.analytic.AndroidAnalyticsLogger
 import ru.course.cityservices.domain.RequestValidator
@@ -76,6 +77,8 @@ object ServiceLocator {
 
                 response.error
             }
+        } catch (exception: CancellationException) {
+            throw exception
         } catch (exception: Exception) {
             analytics.track(
                 event = "login_error",
@@ -105,6 +108,8 @@ object ServiceLocator {
             )
 
             loaded
+        } catch (exception: CancellationException) {
+            throw exception
         } catch (exception: Exception) {
             AppState.lastError = "Не удалось загрузить каталог услуг"
 
@@ -132,6 +137,8 @@ object ServiceLocator {
             )
 
             null
+        } catch (exception: CancellationException) {
+            throw exception
         } catch (exception: Exception) {
             // Сеть упала. Данные пользователя сохраняем локально.
             // Идентификатор выдаем сами (текущее время), поэтому при синхронизации та же заявка с сервера (с серверным id) станет дублем.
@@ -192,6 +199,8 @@ object ServiceLocator {
             AppState.lastError = null
 
             null
+        } catch (exception: CancellationException) {
+            throw exception
         } catch (exception: Exception) {
             AppState.lastError = "Не удалось обновить заявки"
 
