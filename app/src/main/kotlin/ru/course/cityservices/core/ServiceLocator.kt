@@ -6,11 +6,11 @@ import kotlinx.coroutines.CancellationException
 import ru.course.cityservices.analytic.AnalyticsTracker
 import ru.course.cityservices.analytic.AndroidAnalyticsLogger
 import ru.course.cityservices.data.RequestSubmitter
+import ru.course.cityservices.data.RequestHistoryRepository
 import ru.course.cityservices.data.ApiCatalogRepository
 import ru.course.cityservices.data.CatalogRepository
 import ru.course.cityservices.model.NotificationItem
 import ru.course.cityservices.model.RequestResponse
-import ru.course.cityservices.model.RequestSubmissionState
 import ru.course.cityservices.network.CityApi
 import ru.course.cityservices.network.FakeApi
 import ru.course.cityservices.state.AppState
@@ -27,6 +27,7 @@ object ServiceLocator {
     lateinit var db: AppDatabase
     lateinit var sessions: SessionStore
     private lateinit var requestSubmitter: RequestSubmitter
+    private lateinit var requestHistory: RequestHistoryRepository
     lateinit var catalog: CatalogRepository
         private set
     private var initialized = false
@@ -46,6 +47,7 @@ object ServiceLocator {
         ).addMigrations(AppDatabase.MIGRATION_1_2).build()
         sessions = SessionStore(context = context.applicationContext)
         requestSubmitter = RequestSubmitter(api, db.requestDao(), analytics)
+        requestHistory = RequestHistoryRepository(api, db.requestDao(), analytics)
         catalog = ApiCatalogRepository(api, analytics)
         initialized = true
     }
@@ -112,57 +114,36 @@ object ServiceLocator {
 
     suspend fun refreshRequests(): String? {
         if (!AppState.isLoggedIn) return null
+        val userId = AppState.userId
+        val generation = AppState.sessionGeneration
 
         return try {
-            val fromServer = api.getRequests(userId = AppState.userId)
-            val local = db.requestDao().forUser(AppState.userId)
-            val localById = local.associateBy { request -> request.id }
+            val changes = requestHistory.refresh(userId)
+            if (generation != AppState.sessionGeneration) return null
 
-            fromServer.forEach { server ->
-                val old = localById[server.id]
-
-                when {
-                    old == null -> {
-                        // Незнакомая серверная заявка: тихо вставляем, без уведомления
-                        db.requestDao().insert(request = server)
-                    }
-
-                    old.status != server.status -> {
-                        db.requestDao().insert(request = server)
-                        AppState.notifications.add(
-                            index = 0,
-                            element = NotificationItem(
-                                id = notificationId++,
-                                requestId = server.id,
-                                text = "Статус заявки №${server.id}: ${old.status} → ${server.status}",
-                                createdAt = Clock.System.now()
-                            )
-                        )
-                        analytics.track(
-                            event = "request_status_changed",
-                            params = mapOf("requestId" to server.id.toString())
-                        )
-                    }
-
-                    old.submissionState != RequestSubmissionState.CONFIRMED -> {
-                        db.requestDao().insert(request = server)
-                    }
-                }
+            changes.forEach { change ->
+                AppState.notifications.add(
+                    index = 0,
+                    element = NotificationItem(
+                        id = notificationId++,
+                        requestId = change.requestId,
+                        text = "Статус заявки №${change.requestId}: ${change.previous} → ${change.current}",
+                        createdAt = Clock.System.now(),
+                    ),
+                )
             }
-
             AppState.lastError = null
-
             null
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: Exception) {
+            if (generation != AppState.sessionGeneration) return null
             AppState.lastError = "Не удалось обновить заявки"
-
             "Не удалось обновить заявки"
         }
     }
 
     suspend fun loadLocalRequests(): List<RequestResponse> {
-        return db.requestDao().forUser(AppState.userId)
+        return requestHistory.loadForUser(AppState.userId)
     }
 }

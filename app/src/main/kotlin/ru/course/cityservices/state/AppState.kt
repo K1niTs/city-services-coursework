@@ -19,6 +19,8 @@ object AppState {
     var isLoggedIn by mutableStateOf(value = false)
     var username by mutableStateOf(value = "")
     var userId by mutableLongStateOf(value = -1L)
+    var sessionGeneration: Long = 0
+        private set
 
     // Так правильнее. Используем Kotlin Coroutines, вместо Compose напрямую
     private var _newUserId: MutableStateFlow<Int> = MutableStateFlow(-1)
@@ -37,6 +39,7 @@ object AppState {
     }
 
     fun login(username: String, userId: Long, displayName: String) {
+        sessionGeneration++
         this.username = displayName
         this.userId = userId
         this.isLoggedIn = true
@@ -45,6 +48,7 @@ object AppState {
     }
 
     fun reset() {
+        sessionGeneration++
         isLoggedIn = false
         username = ""
         userId = -1L
