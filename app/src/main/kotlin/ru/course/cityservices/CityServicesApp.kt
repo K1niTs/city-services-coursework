@@ -14,6 +14,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ru.course.cityservices.core.ServiceLocator
@@ -69,8 +70,22 @@ fun CityServicesApp() {
                     onRequests = { screen = "requests" },
                     onNotifications = { screen = "notifications" },
                     onLogout = {
-                        scope.launch { ServiceLocator.logout() }
-                        screen = "login"
+                        screen = "splash"
+                        scope.launch {
+                            try {
+                                ServiceLocator.logout()
+                                screen = "login"
+                            } catch (exception: CancellationException) {
+                                throw exception
+                            } catch (exception: Exception) {
+                                if (AppState.isLoggedIn) {
+                                    AppState.lastError = "Не удалось завершить сеанс"
+                                    screen = "services"
+                                } else {
+                                    screen = "login"
+                                }
+                            }
+                        }
                     }
                 )
 
