@@ -6,6 +6,7 @@ import kotlinx.coroutines.CancellationException
 import ru.course.cityservices.analytic.AnalyticsTracker
 import ru.course.cityservices.analytic.AndroidAnalyticsLogger
 import ru.course.cityservices.data.RequestSubmitter
+import ru.course.cityservices.domain.RequestSubmissionSource
 import ru.course.cityservices.data.RequestHistoryRepository
 import ru.course.cityservices.data.RequestHistorySource
 import ru.course.cityservices.data.ApiCatalogRepository
@@ -22,7 +23,7 @@ import kotlin.time.Clock
 
 // «Бог-объект». Один компонент держит сеть, базу, хранилище сессии и аналитику, выполняет
 // бизнес-операции и при этом ещё и пишет в глобальное состояние.
-object ServiceLocator : RequestHistorySource {
+object ServiceLocator : RequestHistorySource, RequestSubmissionSource {
 
     lateinit var api: CityApi
     lateinit var db: AppDatabase
@@ -110,7 +111,7 @@ object ServiceLocator : RequestHistorySource {
         analytics.track(event = "logout")
     }
 
-    suspend fun submitRequest(serviceId: Long, comment: String, address: String): String? =
+    override suspend fun submitRequest(serviceId: Long, comment: String, address: String): String? =
         requestSubmitter.submit(AppState.userId, serviceId, comment, address)
 
     override suspend fun refreshRequests(): String? {
