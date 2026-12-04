@@ -1,120 +1,45 @@
-package ru.course.cityservices.core
+﻿package ru.course.cityservices.core
 
 import android.content.Context
 import androidx.room.Room
-import kotlinx.coroutines.CancellationException
 import ru.course.cityservices.analytic.AnalyticsTracker
 import ru.course.cityservices.analytic.AndroidAnalyticsLogger
-import ru.course.cityservices.data.RequestSubmitter
-import ru.course.cityservices.data.SessionManager
-import ru.course.cityservices.data.LoginResult
-import ru.course.cityservices.domain.RequestSubmissionSource
-import ru.course.cityservices.domain.LoginSource
-import ru.course.cityservices.data.RequestHistoryRepository
-import ru.course.cityservices.data.RequestHistorySource
 import ru.course.cityservices.data.ApiCatalogRepository
 import ru.course.cityservices.data.CatalogRepository
-import ru.course.cityservices.model.NotificationItem
-import ru.course.cityservices.model.RequestItem
+import ru.course.cityservices.data.RequestHistoryRepository
+import ru.course.cityservices.data.RequestSubmitter
+import ru.course.cityservices.data.SessionManager
 import ru.course.cityservices.network.FakeApi
 import ru.course.cityservices.state.AppState
 import ru.course.cityservices.storage.AppDatabase
 import ru.course.cityservices.storage.FakeServerIdStore
 import ru.course.cityservices.storage.SessionStore
-import kotlin.time.Clock
 
-// Собирает зависимости приложения и связывает их с текущим состоянием сессии.
-object ServiceLocator : RequestHistorySource, RequestSubmissionSource, LoginSource {
-
-    private lateinit var sessionManager: SessionManager
-    private lateinit var requestSubmitter: RequestSubmitter
-    private lateinit var requestHistory: RequestHistoryRepository
+object ServiceLocator {
     lateinit var catalog: CatalogRepository
+        private set
+    lateinit var session: SessionController
+        private set
+    lateinit var requests: RequestController
         private set
     private var initialized = false
 
-    private val analytics = AnalyticsTracker(AndroidAnalyticsLogger())
-
-    private var notificationId = 1L
-
     fun init(context: Context) {
         if (initialized) return
-        val fakeServerIds = FakeServerIdStore(context.applicationContext)
-        val api = FakeApi(nextRequestId = fakeServerIds::nextId)
-        val db = Room.databaseBuilder(
-            context = context.applicationContext,
-            klass = AppDatabase::class.java,
-            name = "city-services.db",
-        ).addMigrations(AppDatabase.MIGRATION_1_2).build()
-        val sessions = SessionStore(context = context.applicationContext)
-        sessionManager = SessionManager(api, sessions, analytics)
-        requestSubmitter = RequestSubmitter(api, db.requestDao(), analytics)
-        requestHistory = RequestHistoryRepository(api, db.requestDao(), analytics)
+        val appContext = context.applicationContext
+        val ids = FakeServerIdStore(appContext)
+        val api = FakeApi(nextRequestId = ids::nextId)
+        val database = Room.databaseBuilder(appContext, AppDatabase::class.java, "city-services.db")
+            .addMigrations(AppDatabase.MIGRATION_1_2)
+            .build()
+        val analytics = AnalyticsTracker(AndroidAnalyticsLogger())
+        val sessionManager = SessionManager(api, SessionStore(appContext), analytics)
+        val submitter = RequestSubmitter(api, database.requestDao(), analytics)
+        val history = RequestHistoryRepository(api, database.requestDao(), analytics)
+
         catalog = ApiCatalogRepository(api, analytics)
+        session = SessionController(sessionManager, AppState)
+        requests = RequestController(submitter, history, AppState)
         initialized = true
-    }
-
-    suspend fun restoreSession(): Boolean {
-        val saved = sessionManager.restore() ?: return false
-
-        AppState.login(
-            userId = saved.userId,
-            displayName = saved.displayName,
-        )
-
-        return true
-    }
-
-    override suspend fun login(username: String, password: String): String? =
-        when (val result = sessionManager.login(username, password)) {
-            is LoginResult.Success -> {
-                val session = result.session
-                AppState.login(session.userId, session.displayName)
-                null
-            }
-            is LoginResult.Failure -> result.message
-        }
-
-    suspend fun logout() {
-        sessionManager.logout()
-        AppState.reset()
-    }
-
-    override suspend fun submitRequest(serviceId: Long, comment: String, address: String): String? =
-        requestSubmitter.submit(AppState.userId, serviceId, comment, address)
-
-    override suspend fun refreshRequests(): String? {
-        if (!AppState.isLoggedIn) return null
-        val userId = AppState.userId
-        val generation = AppState.sessionGeneration
-
-        return try {
-            val changes = requestHistory.refresh(userId)
-            if (generation != AppState.sessionGeneration) return null
-
-            changes.forEach { change ->
-                AppState.notifications.add(
-                    index = 0,
-                    element = NotificationItem(
-                        id = notificationId++,
-                        requestId = change.requestId,
-                        text = "Статус заявки №${change.requestId}: ${change.previous} → ${change.current}",
-                        createdAt = Clock.System.now(),
-                    ),
-                )
-            }
-            AppState.lastError = null
-            null
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
-            if (generation != AppState.sessionGeneration) return null
-            AppState.lastError = "Не удалось обновить заявки"
-            "Не удалось обновить заявки"
-        }
-    }
-
-    override suspend fun loadLocalRequests(): List<RequestItem> {
-        return requestHistory.loadForUser(AppState.userId)
     }
 }

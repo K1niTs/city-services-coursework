@@ -50,7 +50,7 @@ fun CityServicesApp() {
         }
         navigation.screen = "splash"
         try {
-            val restored = ServiceLocator.restoreSession()
+            val restored = ServiceLocator.session.restore()
             navigation.screen = if (restored) "services" else "login"
         } catch (exception: CancellationException) {
             throw exception
@@ -63,7 +63,7 @@ fun CityServicesApp() {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START -> if (isLoggedIn) {
-                    navigation.startRefreshing { ServiceLocator.refreshRequests() }
+                    navigation.startRefreshing { ServiceLocator.requests.refreshRequests() }
                 }
                 Lifecycle.Event.ON_STOP -> navigation.stopRefreshing()
                 else -> Unit
@@ -71,7 +71,7 @@ fun CityServicesApp() {
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         if (isLoggedIn && lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-            navigation.startRefreshing { ServiceLocator.refreshRequests() }
+            navigation.startRefreshing { ServiceLocator.requests.refreshRequests() }
         }
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
@@ -86,7 +86,7 @@ fun CityServicesApp() {
 
                 "session_error" -> SessionRestoreErrorScreen(onRetry = { restoreAttempt++ })
 
-                "login" -> LoginScreen(source = ServiceLocator, onLoggedIn = { navigation.screen = "services" })
+                "login" -> LoginScreen(source = ServiceLocator.session, onLoggedIn = { navigation.screen = "services" })
 
                 "services" -> ServicesScreen(
                     catalog = ServiceLocator.catalog,
@@ -99,7 +99,7 @@ fun CityServicesApp() {
                     onRequests = { navigation.screen = "requests" },
                     onNotifications = { navigation.screen = "notifications" },
                     onLogout = {
-                        navigation.logout(ServiceLocator::logout)
+                        navigation.logout(ServiceLocator.session::logout)
                     }
                 )
 
@@ -109,7 +109,7 @@ fun CityServicesApp() {
                     if (service != null) {
                         ServiceDetailScreen(
                             service = service,
-                            submission = ServiceLocator,
+                            submission = ServiceLocator.requests,
                             onBack = { navigation.leaveService("services") },
                             onCreated = { navigation.leaveService("requests") }
                         )
@@ -119,7 +119,7 @@ fun CityServicesApp() {
                 }
 
                 "requests" -> RequestsScreen(
-                    source = ServiceLocator,
+                    source = ServiceLocator.requests,
                     sessionGeneration = AppState.sessionGeneration,
                     onBack = { navigation.screen = "services" },
                 )
