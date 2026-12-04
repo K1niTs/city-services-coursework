@@ -35,6 +35,7 @@ import kotlinx.coroutines.launch
 import ru.course.cityservices.core.ServiceLocator
 import ru.course.cityservices.domain.RequestStatus
 import ru.course.cityservices.model.RequestResponse
+import ru.course.cityservices.model.RequestSubmissionState
 import ru.course.cityservices.ui.component.StatusBadge
 import ru.course.cityservices.util.TimeFormat
 
@@ -52,8 +53,6 @@ class RequestsViewModel : ViewModel() {
         viewModelScope.launch {
             loading = true
 
-            // Локальная база: читаются заявки всех пользователей устройства
-            // (фильтр по пользователю в DAO не подключен)
             requests = ServiceLocator.loadLocalRequests()
 
             // Сервер: обновит статусы и пополнит глобальные уведомления
@@ -91,17 +90,15 @@ fun RequestsScreen(onBack: () -> Unit) {
         }
         Spacer(modifier = Modifier.height(8.dp))
 
-        // List-параметр делает компонент "нестабильным" - чипы перерисовываются при каждой рекомпозиции экрана
         StatusFilterChips(
-            options = listOf("Все") + RequestStatus.entries.map { entry -> entry.title },
+            options = listOf("Все") + RequestStatus.entries.map { entry -> entry.title } + UNCONFIRMED_STATUS,
             selected = filter,
             onSelect = { newFilter -> filter = newFilter }
         )
         Spacer(modifier = Modifier.height(height = 8.dp))
 
-        // Фильтрация и сортировка выполняются в теле композиции при каждой рекомпозиции, а не в ViewModel или remember/derivedStateOf
         val visible = viewModel.requests
-            .filter { request -> filter == "Все" || request.status == filter }
+            .filter { request -> filter == "Все" || request.displayStatus() == filter }
             .sortedByDescending { response -> response.createdAt }
 
         when {
@@ -129,8 +126,7 @@ fun RequestsScreen(onBack: () -> Unit) {
 
             else -> {
                 LazyColumn(modifier = Modifier.weight(weight = 1f)) {
-                    // Нет ключа
-                    items(items = visible) { request ->
+                    items(items = visible, key = { it.id }) { request ->
                         RequestCard(request = request)
                     }
                 }
@@ -156,7 +152,7 @@ private fun RequestCard(
                     text = "Заявка №${request.id}",
                     style = MaterialTheme.typography.titleSmall,
                 )
-                StatusBadge(statusTitle = request.status)
+                StatusBadge(statusTitle = request.displayStatus())
             }
             Spacer(modifier = Modifier.height(height = 4.dp))
             Text(
@@ -168,6 +164,17 @@ private fun RequestCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (request.submissionState != RequestSubmissionState.CONFIRMED) {
+                Text(
+                    text = if (request.submissionState == RequestSubmissionState.LEGACY) {
+                        "Для старой заявки подтверждение отправки неизвестно."
+                    } else {
+                        "Неизвестно, принята ли заявка. Автоматический повтор не выполняется."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
             Text(
                 text = TimeFormat.relative(instant = request.createdAt),
                 style = MaterialTheme.typography.labelSmall,
@@ -176,6 +183,11 @@ private fun RequestCard(
         }
     }
 }
+
+private const val UNCONFIRMED_STATUS = "Не подтверждена"
+
+internal fun RequestResponse.displayStatus(): String =
+    if (submissionState == RequestSubmissionState.CONFIRMED) status else UNCONFIRMED_STATUS
 
 @Composable
 private fun StatusFilterChips(

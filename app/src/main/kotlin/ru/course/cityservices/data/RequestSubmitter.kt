@@ -4,6 +4,7 @@ import kotlinx.coroutines.CancellationException
 import ru.course.cityservices.analytic.AnalyticsTracker
 import ru.course.cityservices.domain.RequestValidator
 import ru.course.cityservices.model.RequestResponse
+import ru.course.cityservices.model.RequestSubmissionState
 import ru.course.cityservices.network.CityApi
 import ru.course.cityservices.storage.RequestDao
 import kotlin.time.Clock
@@ -33,10 +34,11 @@ class RequestSubmitter(
                 comment = comment,
                 address = address,
                 createdAt = now(),
+                submissionState = RequestSubmissionState.UNCONFIRMED,
             )
             requests.insert(local)
             analytics.track("request_saved_locally")
-            return "Не удалось отправить заявку. Заявка сохранена локально."
+            return "Ответ не получен. Заявка сохранена на устройстве; проверьте историю перед повторной отправкой."
         }
         requests.insert(created)
         analytics.track("request_created", mapOf("serviceId" to serviceId.toString()))

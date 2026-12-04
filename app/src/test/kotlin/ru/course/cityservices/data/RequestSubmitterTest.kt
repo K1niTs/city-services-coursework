@@ -10,6 +10,7 @@ import org.junit.Assert.fail
 import org.junit.Test
 import ru.course.cityservices.analytic.AnalyticsTracker
 import ru.course.cityservices.model.RequestResponse
+import ru.course.cityservices.model.RequestSubmissionState
 import ru.course.cityservices.model.ServiceResponse
 import ru.course.cityservices.network.AuthResponse
 import ru.course.cityservices.network.CityApi
@@ -50,10 +51,11 @@ class RequestSubmitterTest {
 
         val error = submitter.submit(7L, 3L, "Road needs repair", "Main street, 12")
 
-        assertEquals("Не удалось отправить заявку. Заявка сохранена локально.", error)
+        assertEquals("Ответ не получен. Заявка сохранена на устройстве; проверьте историю перед повторной отправкой.", error)
         assertEquals(999L, dao.items.single().id)
         assertEquals(7L, dao.items.single().userId)
         assertEquals(time, dao.items.single().createdAt)
+        assertEquals(RequestSubmissionState.UNCONFIRMED, dao.items.single().submissionState)
         assertEquals(listOf("request_saved_locally"), events)
     }
 

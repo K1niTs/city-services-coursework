@@ -10,6 +10,7 @@ import ru.course.cityservices.data.ApiCatalogRepository
 import ru.course.cityservices.data.CatalogRepository
 import ru.course.cityservices.model.NotificationItem
 import ru.course.cityservices.model.RequestResponse
+import ru.course.cityservices.model.RequestSubmissionState
 import ru.course.cityservices.network.CityApi
 import ru.course.cityservices.network.FakeApi
 import ru.course.cityservices.state.AppState
@@ -141,6 +142,10 @@ object ServiceLocator {
                             event = "request_status_changed",
                             params = mapOf("requestId" to server.id.toString())
                         )
+                    }
+
+                    old.submissionState != RequestSubmissionState.CONFIRMED -> {
+                        db.requestDao().insert(request = server)
                     }
                 }
             }
