@@ -13,6 +13,7 @@ import ru.course.cityservices.network.CityApi
 import ru.course.cityservices.network.FakeApi
 import ru.course.cityservices.state.AppState
 import ru.course.cityservices.storage.AppDatabase
+import ru.course.cityservices.storage.FakeServerIdStore
 import ru.course.cityservices.storage.SessionStore
 import kotlin.time.Clock
 
@@ -30,7 +31,8 @@ object ServiceLocator {
     private var notificationId = 1L
 
     fun init(context: Context) {
-        api = FakeApi()
+        val fakeServerIds = FakeServerIdStore(context.applicationContext)
+        api = FakeApi(nextRequestId = fakeServerIds::nextId)
         db = Room.databaseBuilder(
             context = context.applicationContext,
             klass = AppDatabase::class.java,
