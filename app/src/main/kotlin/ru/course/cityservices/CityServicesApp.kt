@@ -55,7 +55,7 @@ fun CityServicesApp() {
             when (screen) {
                 "splash" -> SplashScreen()
 
-                "login" -> LoginScreen(onLoggedIn = { screen = "services" })
+                "login" -> LoginScreen(source = ServiceLocator, onLoggedIn = { screen = "services" })
 
                 "services" -> ServicesScreen(
                     catalog = ServiceLocator.catalog,
