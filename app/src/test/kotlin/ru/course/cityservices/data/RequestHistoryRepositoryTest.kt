@@ -1,5 +1,7 @@
 ﻿package ru.course.cityservices.data
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -58,12 +60,36 @@ class RequestHistoryRepositoryTest {
         assertTrue(events.isEmpty())
     }
 
+    @Test
+    fun `overlapping refreshes report a status change only once`() = runTest {
+        dao.insert(request(1, 1, "Создана"))
+        api.requests = listOf(request(1, 1, "Принята"))
+        val entered = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        api.beforeGet = {
+            entered.complete(Unit)
+            release.await()
+        }
+
+        val first = async { repository.refresh(1) }
+        entered.await()
+        val second = async { repository.refresh(1) }
+        release.complete(Unit)
+
+        assertEquals(1, first.await().size + second.await().size)
+        assertEquals(listOf("request_status_changed"), events)
+    }
+
     private fun request(id: Long, userId: Long, status: String) =
         RequestResponse(id, userId, 3L, status, "Road needs repair", "Main street, 12", time)
 
     private class StubApi : CityApi {
         var requests: List<RequestResponse> = emptyList()
-        override suspend fun getRequests(userId: Long): List<RequestResponse> = requests
+        var beforeGet: suspend () -> Unit = {}
+        override suspend fun getRequests(userId: Long): List<RequestResponse> {
+            beforeGet()
+            return requests
+        }
         override suspend fun login(username: String, password: String): AuthResponse = error("Not used")
         override suspend fun getServices(): List<ServiceResponse> = error("Not used")
         override suspend fun createRequest(userId: Long, serviceId: Long, comment: String, address: String): RequestResponse = error("Not used")
