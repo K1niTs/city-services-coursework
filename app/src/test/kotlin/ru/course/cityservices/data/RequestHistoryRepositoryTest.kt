@@ -44,6 +44,37 @@ class RequestHistoryRepositoryTest {
     }
 
     @Test
+    fun `older server status does not move request backwards`() = runTest {
+        dao.insert(request(1, 1, "В работе").toEntity())
+        api.requests = listOf(request(1, 1, "Принята"))
+
+        assertTrue(repository.refresh(1).isEmpty())
+        assertEquals("В работе", dao.forUser(1).single().status)
+        assertTrue(events.isEmpty())
+    }
+
+    @Test
+    fun `refresh permits skipping intermediate statuses`() = runTest {
+        dao.insert(request(1, 1, "Создана").toEntity())
+        api.requests = listOf(request(1, 1, "Выполнена"))
+
+        val changes = repository.refresh(1)
+
+        assertEquals("Выполнена", dao.forUser(1).single().status)
+        assertEquals(listOf(RequestStatusChange(1, "Создана", "Выполнена")), changes)
+    }
+
+    @Test
+    fun `unknown server status is preserved`() = runTest {
+        dao.insert(request(1, 1, "Создана").toEntity())
+        api.requests = listOf(request(1, 1, "Отложена"))
+
+        repository.refresh(1)
+
+        assertEquals("Отложена", dao.forUser(1).single().status)
+    }
+
+    @Test
     fun `refresh ignores records for other users`() = runTest {
         api.requests = listOf(request(2, 2, "Создана"))
 

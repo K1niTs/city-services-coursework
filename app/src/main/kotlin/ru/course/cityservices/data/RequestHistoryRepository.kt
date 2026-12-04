@@ -3,6 +3,7 @@
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import ru.course.cityservices.analytic.AnalyticsTracker
+import ru.course.cityservices.domain.RequestStatus
 import ru.course.cityservices.model.RequestItem
 import ru.course.cityservices.model.RequestSubmissionState
 import ru.course.cityservices.network.CityApi
@@ -30,6 +31,11 @@ class RequestHistoryRepository(
             when {
                 previous == null -> requests.insert(server.toEntity())
                 previous.status != server.status -> {
+                    val oldStatus = RequestStatus.fromTitle(previous.status)
+                    val newStatus = RequestStatus.fromTitle(server.status)
+                    if (oldStatus != null && newStatus != null && !isForwardTransition(oldStatus, newStatus)) {
+                        continue
+                    }
                     requests.insert(server.toEntity())
                     changes += RequestStatusChange(server.id, previous.status, server.status)
                     analytics.track("request_status_changed", mapOf("requestId" to server.id.toString()))
@@ -38,5 +44,14 @@ class RequestHistoryRepository(
             }
         }
         changes
+    }
+
+    private fun isForwardTransition(from: RequestStatus, target: RequestStatus): Boolean {
+        var current = from.next()
+        while (current != null) {
+            if (current == target) return true
+            current = current.next()
+        }
+        return false
     }
 }
