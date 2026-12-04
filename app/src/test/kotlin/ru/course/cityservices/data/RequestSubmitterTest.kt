@@ -130,8 +130,6 @@ class RequestSubmitterTest {
             failure?.let { throw it }
             items += request
         }
-        override suspend fun all(): List<RequestEntity> = items.toList()
         override suspend fun forUser(userId: Long): List<RequestEntity> = items.filter { it.userId == userId }
-        override suspend fun clear() { items.clear() }
     }
 }

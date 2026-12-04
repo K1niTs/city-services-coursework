@@ -79,7 +79,7 @@ class RequestHistoryRepositoryTest {
         api.requests = listOf(request(2, 2, "Создана"))
 
         assertTrue(repository.refresh(1).isEmpty())
-        assertTrue(dao.all().isEmpty())
+        assertTrue(dao.forUser(2).isEmpty())
     }
 
     @Test
@@ -130,8 +130,6 @@ class RequestHistoryRepositoryTest {
     private class FakeRequestDao : RequestDao {
         private val items = mutableMapOf<Long, RequestEntity>()
         override suspend fun insert(request: RequestEntity) { items[request.id] = request }
-        override suspend fun all(): List<RequestEntity> = items.values.toList()
         override suspend fun forUser(userId: Long): List<RequestEntity> = items.values.filter { it.userId == userId }
-        override suspend fun clear() { items.clear() }
     }
 }
