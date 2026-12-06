@@ -87,6 +87,6 @@ class RequestControllerTest {
         }
         override suspend fun login(username: String, password: String): AuthResponse = error("Not used")
         override suspend fun getServices(): List<ServiceResponse> = error("Not used")
-        override suspend fun createRequest(userId: Long, serviceId: Long, comment: String, address: String): RequestResponse = error("Not used")
+        override suspend fun createRequest(userId: Long, serviceId: Long, comment: String, address: String, clientRequestId: String?): RequestResponse = error("Not used")
     }
 }

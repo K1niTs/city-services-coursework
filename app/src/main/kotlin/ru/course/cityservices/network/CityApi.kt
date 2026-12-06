@@ -18,7 +18,8 @@ interface CityApi {
         userId: Long,
         serviceId: Long,
         comment: String,
-        address: String
+        address: String,
+        clientRequestId: String? = null,
     ): RequestResponse
 }
 

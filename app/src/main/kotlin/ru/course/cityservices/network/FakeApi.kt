@@ -190,10 +190,23 @@ class FakeApi(private val nextRequestId: (suspend () -> Long)? = null) : CityApi
         userId: Long,
         serviceId: Long,
         comment: String,
-        address: String
+        address: String,
+        clientRequestId: String?,
     ): RequestResponse {
         delay(duration = CREATE_DELAY.milliseconds)
         calls++
+        if (clientRequestId != null) {
+            require(clientRequestId.isNotBlank()) { "Request id must not be blank" }
+            val existing = serverRequests.firstOrNull {
+                it.userId == userId && it.clientRequestId == clientRequestId
+            }
+            if (existing != null) {
+                require(existing.serviceId == serviceId && existing.comment == comment && existing.address == address) {
+                    "Request id was already used with different data"
+                }
+                return existing
+            }
+        }
         val requestId = nextRequestId?.invoke() ?: nextServerId++
 
         if (calls % 5 == 0) {
@@ -208,6 +221,7 @@ class FakeApi(private val nextRequestId: (suspend () -> Long)? = null) : CityApi
                 comment = comment,
                 address = address,
                 createdAt = Clock.System.now(),
+                clientRequestId = clientRequestId,
             )
 
             throw IOException("Тайм-аут запроса")
@@ -221,6 +235,7 @@ class FakeApi(private val nextRequestId: (suspend () -> Long)? = null) : CityApi
             comment = comment,
             address = address,
             createdAt = Clock.System.now(),
+            clientRequestId = clientRequestId,
         )
         serverRequests += created
 

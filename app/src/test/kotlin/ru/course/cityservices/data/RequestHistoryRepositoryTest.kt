@@ -1,4 +1,4 @@
-﻿package ru.course.cityservices.data
+package ru.course.cityservices.data
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
@@ -124,7 +124,7 @@ class RequestHistoryRepositoryTest {
         }
         override suspend fun login(username: String, password: String): AuthResponse = error("Not used")
         override suspend fun getServices(): List<ServiceResponse> = error("Not used")
-        override suspend fun createRequest(userId: Long, serviceId: Long, comment: String, address: String): RequestResponse = error("Not used")
+        override suspend fun createRequest(userId: Long, serviceId: Long, comment: String, address: String, clientRequestId: String?): RequestResponse = error("Not used")
     }
 
     private class FakeRequestDao : RequestDao {

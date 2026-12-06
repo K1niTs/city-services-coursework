@@ -24,6 +24,7 @@ data class RequestResponse(
     val comment: String,
     val address: String,
     val createdAt: Instant,
+    val clientRequestId: String? = null,
 )
 
 data class RequestItem(

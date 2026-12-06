@@ -1,4 +1,4 @@
-﻿package ru.course.cityservices.data
+package ru.course.cityservices.data
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
@@ -84,6 +84,6 @@ class SessionManagerTest {
         }
         override suspend fun getServices(): List<ServiceResponse> = error("Not used")
         override suspend fun getRequests(userId: Long): List<RequestResponse> = error("Not used")
-        override suspend fun createRequest(userId: Long, serviceId: Long, comment: String, address: String): RequestResponse = error("Not used")
+        override suspend fun createRequest(userId: Long, serviceId: Long, comment: String, address: String, clientRequestId: String?): RequestResponse = error("Not used")
     }
 }

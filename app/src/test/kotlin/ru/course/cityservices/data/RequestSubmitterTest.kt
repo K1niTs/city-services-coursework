@@ -111,7 +111,7 @@ class RequestSubmitterTest {
     private inner class StubApi : CityApi {
         var calls = 0
         var failure: Exception? = null
-        override suspend fun createRequest(userId: Long, serviceId: Long, comment: String, address: String): RequestResponse {
+        override suspend fun createRequest(userId: Long, serviceId: Long, comment: String, address: String, clientRequestId: String?): RequestResponse {
             calls++
             failure?.let { throw it }
             return RequestResponse(100L, userId, serviceId, "Создана", comment, address, time)
