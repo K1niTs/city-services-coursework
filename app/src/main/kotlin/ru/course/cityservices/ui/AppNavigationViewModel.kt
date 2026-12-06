@@ -15,6 +15,8 @@ import ru.course.cityservices.model.ServiceItem
 class AppNavigationViewModel : ViewModel() {
     var screen by mutableStateOf("splash")
     var selectedService by mutableStateOf<ServiceItem?>(null)
+    var formGeneration by mutableStateOf(0L)
+        private set
     var logoutError by mutableStateOf<String?>(null)
         private set
     var logoutInProgress by mutableStateOf(false)
@@ -23,6 +25,7 @@ class AppNavigationViewModel : ViewModel() {
     private var refreshJob: Job? = null
 
     fun openService(service: ServiceItem) {
+        formGeneration++
         selectedService = service
         screen = "service"
     }

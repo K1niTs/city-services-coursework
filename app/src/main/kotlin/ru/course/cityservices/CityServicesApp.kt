@@ -109,6 +109,7 @@ fun CityServicesApp() {
                     if (service != null) {
                         ServiceDetailScreen(
                             service = service,
+                            formGeneration = navigation.formGeneration,
                             submission = ServiceLocator.requests,
                             onBack = { navigation.leaveService("services") },
                             onCreated = { navigation.leaveService("requests") }

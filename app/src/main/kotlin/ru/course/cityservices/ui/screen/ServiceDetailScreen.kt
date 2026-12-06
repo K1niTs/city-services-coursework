@@ -16,34 +16,39 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 import ru.course.cityservices.domain.RequestSubmissionSource
-import ru.course.cityservices.domain.RequestSubmissionResult
 import ru.course.cityservices.model.ServiceItem
 
 @Composable
 fun ServiceDetailScreen(
     service: ServiceItem,
+    formGeneration: Long,
     submission: RequestSubmissionSource,
     onBack: () -> Unit,
     onCreated: () -> Unit
 ) {
-    val scope = rememberCoroutineScope()
-    var comment by rememberSaveable(service.id) { mutableStateOf(value = "") }
-    var address by rememberSaveable(service.id) { mutableStateOf(value = "") }
-    var error by remember { mutableStateOf<String?>(value = null) }
-    var commentError by remember { mutableStateOf<String?>(value = null) }
-    var addressError by remember { mutableStateOf<String?>(value = null) }
-    var sending by remember { mutableStateOf(value = false) }
+    val factory = remember(submission) {
+        object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                require(modelClass == ServiceDetailViewModel::class.java)
+                return ServiceDetailViewModel(submission) as T
+            }
+        }
+    }
+    val viewModel: ServiceDetailViewModel = viewModel(factory = factory)
+    LaunchedEffect(viewModel, formGeneration) { viewModel.prepare(formGeneration) }
+    val state = viewModel.state
+    LaunchedEffect(state.created, formGeneration) {
+        if (viewModel.isCurrentForm(formGeneration) && viewModel.state.created) onCreated()
+    }
 
     Column(
         modifier = Modifier
@@ -65,10 +70,11 @@ fun ServiceDetailScreen(
         Spacer(modifier = Modifier.height(height = 20.dp))
         OutlinedTextField(
             modifier = Modifier.fillMaxWidth(),
-            value = comment,
-            onValueChange = { value -> comment = value; commentError = null },
-            isError = commentError != null,
-            supportingText = commentError?.let { message -> { Text(message) } },
+            value = state.comment,
+            onValueChange = viewModel::changeComment,
+            enabled = !state.sending,
+            isError = state.commentError != null,
+            supportingText = state.commentError?.let { message -> { Text(message) } },
             label = {
                 Text(text = "Комментарий")
             },
@@ -77,10 +83,11 @@ fun ServiceDetailScreen(
         Spacer(modifier = Modifier.height(height = 12.dp))
         OutlinedTextField(
             modifier = Modifier.fillMaxWidth(),
-            value = address,
-            onValueChange = { value -> address = value; addressError = null },
-            isError = addressError != null,
-            supportingText = addressError?.let { message -> { Text(message) } },
+            value = state.address,
+            onValueChange = viewModel::changeAddress,
+            enabled = !state.sending,
+            isError = state.addressError != null,
+            supportingText = state.addressError?.let { message -> { Text(message) } },
             label = {
                 Text(text = "Адрес (улица, дом)")
             },
@@ -88,7 +95,7 @@ fun ServiceDetailScreen(
         )
         Spacer(modifier = Modifier.height(height = 12.dp))
 
-        error?.let { text ->
+        state.error?.let { text ->
             Text(
                 text = text,
                 color = MaterialTheme.colorScheme.error,
@@ -99,45 +106,16 @@ fun ServiceDetailScreen(
         Row {
             OutlinedButton(
                 onClick = onBack,
-                enabled = !sending
+                enabled = !state.sending
             ) {
                 Text(text = "Назад")
             }
             Spacer(modifier = Modifier.width(width = 8.dp))
             Button(
-                onClick = {
-                    sending = true
-                    error = null
-                    commentError = null
-                    addressError = null
-
-                    scope.launch {
-                        try {
-                            val result = submission.submitRequest(
-                                serviceId = service.id,
-                                comment = comment,
-                                address = address,
-                            )
-                            when (result) {
-                                RequestSubmissionResult.Created -> onCreated()
-                                is RequestSubmissionResult.Invalid -> {
-                                    commentError = result.commentError
-                                    addressError = result.addressError
-                                }
-                                RequestSubmissionResult.Unconfirmed -> error = "Ответ не получен. Заявка сохранена на устройстве; проверьте историю перед повторной отправкой."
-                            }
-                        } catch (exception: CancellationException) {
-                            throw exception
-                        } catch (exception: Exception) {
-                            error = "Не удалось завершить создание заявки. Проверьте историю заявок."
-                        } finally {
-                            sending = false
-                        }
-                    }
-                },
-                enabled = !sending
+                onClick = { viewModel.submit(service.id) },
+                enabled = !state.sending && !state.created
             ) {
-                Text(text = if (sending) "Отправка…" else "Создать заявку")
+                Text(text = if (state.sending) "Отправка…" else "Создать заявку")
             }
         }
     }
