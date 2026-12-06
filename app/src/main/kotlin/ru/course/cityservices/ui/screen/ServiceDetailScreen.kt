@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import ru.course.cityservices.domain.RequestSubmissionSource
+import ru.course.cityservices.domain.RequestSubmissionResult
 import ru.course.cityservices.model.ServiceItem
 
 @Composable
@@ -40,6 +41,8 @@ fun ServiceDetailScreen(
     var comment by rememberSaveable(service.id) { mutableStateOf(value = "") }
     var address by rememberSaveable(service.id) { mutableStateOf(value = "") }
     var error by remember { mutableStateOf<String?>(value = null) }
+    var commentError by remember { mutableStateOf<String?>(value = null) }
+    var addressError by remember { mutableStateOf<String?>(value = null) }
     var sending by remember { mutableStateOf(value = false) }
 
     Column(
@@ -63,7 +66,9 @@ fun ServiceDetailScreen(
         OutlinedTextField(
             modifier = Modifier.fillMaxWidth(),
             value = comment,
-            onValueChange = { value -> comment = value },
+            onValueChange = { value -> comment = value; commentError = null },
+            isError = commentError != null,
+            supportingText = commentError?.let { message -> { Text(message) } },
             label = {
                 Text(text = "Комментарий")
             },
@@ -73,7 +78,9 @@ fun ServiceDetailScreen(
         OutlinedTextField(
             modifier = Modifier.fillMaxWidth(),
             value = address,
-            onValueChange = { value -> address = value },
+            onValueChange = { value -> address = value; addressError = null },
+            isError = addressError != null,
+            supportingText = addressError?.let { message -> { Text(message) } },
             label = {
                 Text(text = "Адрес (улица, дом)")
             },
@@ -99,12 +106,10 @@ fun ServiceDetailScreen(
             Spacer(modifier = Modifier.width(width = 8.dp))
             Button(
                 onClick = {
-                    if (comment.isBlank()) {
-                        error = "Введите комментарий"
-                        return@Button
-                    }
                     sending = true
                     error = null
+                    commentError = null
+                    addressError = null
 
                     scope.launch {
                         try {
@@ -113,7 +118,14 @@ fun ServiceDetailScreen(
                                 comment = comment,
                                 address = address,
                             )
-                            if (result == null) onCreated() else error = result
+                            when (result) {
+                                RequestSubmissionResult.Created -> onCreated()
+                                is RequestSubmissionResult.Invalid -> {
+                                    commentError = result.commentError
+                                    addressError = result.addressError
+                                }
+                                RequestSubmissionResult.Unconfirmed -> error = "Ответ не получен. Заявка сохранена на устройстве; проверьте историю перед повторной отправкой."
+                            }
                         } catch (exception: CancellationException) {
                             throw exception
                         } catch (exception: Exception) {

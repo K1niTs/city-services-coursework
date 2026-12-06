@@ -5,6 +5,7 @@ import ru.course.cityservices.data.RequestHistoryRepository
 import ru.course.cityservices.data.RequestHistorySource
 import ru.course.cityservices.data.RequestSubmitter
 import ru.course.cityservices.domain.RequestSubmissionSource
+import ru.course.cityservices.domain.RequestSubmissionResult
 import ru.course.cityservices.model.NotificationItem
 import ru.course.cityservices.model.RequestItem
 import ru.course.cityservices.state.AppState
@@ -17,7 +18,7 @@ class RequestController(
 ) : RequestHistorySource, RequestSubmissionSource {
     private var notificationId = 1L
 
-    override suspend fun submitRequest(serviceId: Long, comment: String, address: String): String? =
+    override suspend fun submitRequest(serviceId: Long, comment: String, address: String): RequestSubmissionResult =
         submitter.submit(state.userId, serviceId, comment, address)
 
     override suspend fun loadLocalRequests(): List<RequestItem> = history.loadForUser(state.userId)

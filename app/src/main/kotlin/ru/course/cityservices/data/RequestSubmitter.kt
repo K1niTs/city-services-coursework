@@ -3,6 +3,7 @@ package ru.course.cityservices.data
 import kotlinx.coroutines.CancellationException
 import ru.course.cityservices.analytic.AnalyticsTracker
 import ru.course.cityservices.domain.RequestValidator
+import ru.course.cityservices.domain.RequestSubmissionResult
 import ru.course.cityservices.model.RequestSubmissionState
 import ru.course.cityservices.network.CityApi
 import ru.course.cityservices.storage.RequestDao
@@ -19,9 +20,12 @@ class RequestSubmitter(
     private val now: () -> Instant = { Clock.System.now() },
     private val requestKey: () -> String = { UUID.randomUUID().toString() },
 ) {
-    suspend fun submit(userId: Long, serviceId: Long, comment: String, address: String): String? {
-        val error = RequestValidator.validate(comment, address).firstOrNull()
-        if (error != null) return error
+    suspend fun submit(userId: Long, serviceId: Long, comment: String, address: String): RequestSubmissionResult {
+        val commentError = RequestValidator.validateComment(comment)
+        val addressError = RequestValidator.validateAddress(address)
+        if (commentError != null || addressError != null) {
+            return RequestSubmissionResult.Invalid(commentError, addressError)
+        }
 
         val clientRequestId = requestKey()
         val created = try {
@@ -42,10 +46,10 @@ class RequestSubmitter(
             )
             requests.insert(local)
             analytics.track("request_saved_locally")
-            return "Ответ не получен. Заявка сохранена на устройстве; проверьте историю перед повторной отправкой."
+            return RequestSubmissionResult.Unconfirmed
         }
         requests.insert(created.toEntity())
         analytics.track("request_created", mapOf("serviceId" to serviceId.toString()))
-        return null
+        return RequestSubmissionResult.Created
     }
 }

@@ -3,12 +3,12 @@ package ru.course.cityservices.data
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import ru.course.cityservices.analytic.AnalyticsTracker
+import ru.course.cityservices.domain.RequestSubmissionResult
 import ru.course.cityservices.model.RequestResponse
 import ru.course.cityservices.model.RequestSubmissionState
 import ru.course.cityservices.model.ServiceResponse
@@ -31,7 +31,7 @@ class RequestSubmitterTest {
     fun `successful submission stores server response for current user`() = runTest {
         val error = submitter.submit(7L, 3L, "Road needs repair", "Main street, 12")
 
-        assertNull(error)
+        assertEquals(RequestSubmissionResult.Created, error)
         assertEquals(7L, dao.items.single().userId)
         assertEquals(100L, dao.items.single().id)
         assertEquals("request-key", dao.items.single().clientRequestId)
@@ -42,7 +42,16 @@ class RequestSubmitterTest {
     fun `invalid address is rejected before contacting api`() = runTest {
         val error = submitter.submit(7L, 3L, "Road needs repair", " ")
 
-        assertEquals("Адрес не заполнен", error)
+        assertEquals(RequestSubmissionResult.Invalid(null, "Адрес не заполнен"), error)
+        assertEquals(0, api.calls)
+        assertTrue(dao.items.isEmpty())
+    }
+
+    @Test
+    fun `both invalid fields are returned without contacting api`() = runTest {
+        val result = submitter.submit(7L, 3L, "", "")
+
+        assertEquals(RequestSubmissionResult.Invalid("Комментарий не заполнен", "Адрес не заполнен"), result)
         assertEquals(0, api.calls)
         assertTrue(dao.items.isEmpty())
     }
@@ -53,7 +62,7 @@ class RequestSubmitterTest {
 
         val error = submitter.submit(7L, 3L, "Road needs repair", "Main street, 12")
 
-        assertEquals("Ответ не получен. Заявка сохранена на устройстве; проверьте историю перед повторной отправкой.", error)
+        assertEquals(RequestSubmissionResult.Unconfirmed, error)
         assertEquals(999L, dao.items.single().id)
         assertEquals(7L, dao.items.single().userId)
         assertEquals(time, dao.items.single().createdAt)
