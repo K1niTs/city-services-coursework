@@ -7,6 +7,7 @@ import ru.course.cityservices.model.RequestSubmissionState
 import ru.course.cityservices.network.CityApi
 import ru.course.cityservices.storage.RequestDao
 import ru.course.cityservices.storage.RequestEntity
+import java.util.UUID
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -16,13 +17,15 @@ class RequestSubmitter(
     private val analytics: AnalyticsTracker,
     private val localId: () -> Long = System::currentTimeMillis,
     private val now: () -> Instant = { Clock.System.now() },
+    private val requestKey: () -> String = { UUID.randomUUID().toString() },
 ) {
     suspend fun submit(userId: Long, serviceId: Long, comment: String, address: String): String? {
         val error = RequestValidator.validate(comment, address).firstOrNull()
         if (error != null) return error
 
+        val clientRequestId = requestKey()
         val created = try {
-            api.createRequest(userId, serviceId, comment, address)
+            api.createRequest(userId, serviceId, comment, address, clientRequestId)
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: Exception) {
@@ -35,6 +38,7 @@ class RequestSubmitter(
                 address = address,
                 createdAt = now(),
                 submissionState = RequestSubmissionState.UNCONFIRMED,
+                clientRequestId = clientRequestId,
             )
             requests.insert(local)
             analytics.track("request_saved_locally")

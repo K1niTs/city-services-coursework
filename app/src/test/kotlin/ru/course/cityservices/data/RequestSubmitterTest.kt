@@ -25,7 +25,7 @@ class RequestSubmitterTest {
     private val api = StubApi()
     private val events = mutableListOf<String>()
     private val analytics = AnalyticsTracker { event, _ -> events += event }
-    private val submitter = RequestSubmitter(api, dao, analytics, localId = { 999L }, now = { time })
+    private val submitter = RequestSubmitter(api, dao, analytics, localId = { 999L }, now = { time }, requestKey = { "request-key" })
 
     @Test
     fun `successful submission stores server response for current user`() = runTest {
@@ -34,6 +34,7 @@ class RequestSubmitterTest {
         assertNull(error)
         assertEquals(7L, dao.items.single().userId)
         assertEquals(100L, dao.items.single().id)
+        assertEquals("request-key", dao.items.single().clientRequestId)
         assertEquals(listOf("request_created"), events)
     }
 
@@ -57,6 +58,7 @@ class RequestSubmitterTest {
         assertEquals(7L, dao.items.single().userId)
         assertEquals(time, dao.items.single().createdAt)
         assertEquals(RequestSubmissionState.UNCONFIRMED, dao.items.single().submissionState)
+        assertEquals("request-key", dao.items.single().clientRequestId)
         assertEquals(listOf("request_saved_locally"), events)
     }
 
@@ -114,7 +116,7 @@ class RequestSubmitterTest {
         override suspend fun createRequest(userId: Long, serviceId: Long, comment: String, address: String, clientRequestId: String?): RequestResponse {
             calls++
             failure?.let { throw it }
-            return RequestResponse(100L, userId, serviceId, "Создана", comment, address, time)
+            return RequestResponse(100L, userId, serviceId, "Создана", comment, address, time, clientRequestId)
         }
         override suspend fun login(username: String, password: String): AuthResponse = error("Not used")
         override suspend fun getServices(): List<ServiceResponse> = error("Not used")
