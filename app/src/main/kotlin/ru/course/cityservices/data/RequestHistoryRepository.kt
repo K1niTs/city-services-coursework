@@ -22,12 +22,31 @@ class RequestHistoryRepository(
 
     suspend fun refresh(userId: Long): List<RequestStatusChange> = refreshMutex.withLock {
         val fromServer = api.getRequests(userId)
-        val localById = requests.forUser(userId).associateBy { it.id }
+        val local = requests.forUser(userId)
+        val localById = local.associateBy { it.id }
+        val unconfirmedByKey = local.filter {
+            it.submissionState == RequestSubmissionState.UNCONFIRMED && it.clientRequestId != null
+        }.groupBy { it.clientRequestId }
         val changes = mutableListOf<RequestStatusChange>()
 
         for (server in fromServer) {
             if (server.userId != userId) continue
             val previous = localById[server.id]
+            val candidates = server.clientRequestId?.let { unconfirmedByKey[it] }.orEmpty()
+            if (candidates.isNotEmpty()) {
+                check(candidates.size == 1) { "Multiple local requests have the same operation key" }
+                val pending = candidates.single()
+                check(pending.serviceId == server.serviceId && pending.comment == server.comment && pending.address == server.address) {
+                    "Server request does not match the local operation"
+                }
+                if (previous != null && previous.id != pending.id) {
+                    val oldStatus = RequestStatus.fromTitle(previous.status)
+                    val newStatus = RequestStatus.fromTitle(server.status)
+                    if (oldStatus != null && newStatus != null && oldStatus != newStatus && !isForwardTransition(oldStatus, newStatus)) continue
+                }
+                check(requests.reconcileUnconfirmed(pending.id, server.toEntity())) { "Local request could not be reconciled" }
+                continue
+            }
             when {
                 previous == null -> requests.insert(server.toEntity())
                 previous.status != server.status -> {

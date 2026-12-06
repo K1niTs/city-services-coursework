@@ -12,6 +12,7 @@ import ru.course.cityservices.analytic.AnalyticsTracker
 import ru.course.cityservices.data.RequestHistoryRepository
 import ru.course.cityservices.data.RequestSubmitter
 import ru.course.cityservices.model.RequestResponse
+import ru.course.cityservices.model.RequestSubmissionState
 import ru.course.cityservices.model.ServiceResponse
 import ru.course.cityservices.network.AuthResponse
 import ru.course.cityservices.network.CityApi
@@ -74,6 +75,13 @@ class RequestControllerTest {
         private val records = mutableMapOf<Long, RequestEntity>()
         override suspend fun insert(request: RequestEntity) { records[request.id] = request }
         override suspend fun forUser(userId: Long): List<RequestEntity> = records.values.filter { it.userId == userId }
+        override suspend fun findById(id: Long): RequestEntity? = records[id]
+        override suspend fun deleteUnconfirmed(localId: Long, userId: Long, clientRequestId: String): Int {
+            val item = records[localId] ?: return 0
+            if (item.userId != userId || item.clientRequestId != clientRequestId || item.submissionState != RequestSubmissionState.UNCONFIRMED) return 0
+            records.remove(localId)
+            return 1
+        }
     }
 
     private class DelayedApi(

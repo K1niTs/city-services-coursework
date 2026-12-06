@@ -133,5 +133,8 @@ class RequestSubmitterTest {
             items += request
         }
         override suspend fun forUser(userId: Long): List<RequestEntity> = items.filter { it.userId == userId }
+        override suspend fun findById(id: Long): RequestEntity? = items.find { it.id == id }
+        override suspend fun deleteUnconfirmed(localId: Long, userId: Long, clientRequestId: String): Int =
+            if (items.removeAll { it.id == localId && it.userId == userId && it.clientRequestId == clientRequestId && it.submissionState == RequestSubmissionState.UNCONFIRMED }) 1 else 0
     }
 }

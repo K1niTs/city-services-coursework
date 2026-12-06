@@ -115,6 +115,50 @@ class RequestHistoryRepositoryTest {
     private fun request(id: Long, userId: Long, status: String) =
         RequestResponse(id, userId, 3L, status, "Road needs repair", "Main street, 12", time)
 
+    @Test
+    fun `refresh replaces matching unconfirmed request with server record`() = runTest {
+        val server = request(42, 1, "Created").copy(clientRequestId = "operation-1")
+        dao.insert(server.toEntity().copy(id = -1, submissionState = RequestSubmissionState.UNCONFIRMED))
+        api.requests = listOf(server)
+
+        assertTrue(repository.refresh(1).isEmpty())
+        assertEquals(listOf(42L), dao.forUser(1).map { it.id })
+        assertEquals(RequestSubmissionState.CONFIRMED, dao.forUser(1).single().submissionState)
+        assertTrue(events.isEmpty())
+    }
+
+    @Test
+    fun `unkeyed local request is never matched by content`() = runTest {
+        val server = request(42, 1, "Created")
+        dao.insert(server.toEntity().copy(id = -1, submissionState = RequestSubmissionState.UNCONFIRMED))
+        api.requests = listOf(server)
+
+        repository.refresh(1)
+        assertEquals(setOf(-1L, 42L), dao.forUser(1).map { it.id }.toSet())
+    }
+
+    @Test
+    fun `mismatched payload keeps unconfirmed request`() = runTest {
+        val server = request(42, 1, "Created").copy(clientRequestId = "operation-1")
+        dao.insert(server.toEntity().copy(id = -1, address = "Different address", submissionState = RequestSubmissionState.UNCONFIRMED))
+        api.requests = listOf(server)
+
+        assertTrue(runCatching { repository.refresh(1) }.exceptionOrNull() is IllegalStateException)
+        assertEquals(listOf(-1L), dao.forUser(1).map { it.id })
+    }
+
+    @Test
+    fun `server id belonging to another user does not replace either record`() = runTest {
+        val server = request(42, 1, "Created").copy(clientRequestId = "operation-1")
+        dao.insert(server.toEntity().copy(id = -1, submissionState = RequestSubmissionState.UNCONFIRMED))
+        dao.insert(request(42, 2, "Created").toEntity())
+        api.requests = listOf(server)
+
+        assertTrue(runCatching { repository.refresh(1) }.exceptionOrNull() is IllegalStateException)
+        assertEquals(listOf(-1L), dao.forUser(1).map { it.id })
+        assertEquals(listOf(42L), dao.forUser(2).map { it.id })
+    }
+
     private class StubApi : CityApi {
         var requests: List<RequestResponse> = emptyList()
         var beforeGet: suspend () -> Unit = {}
@@ -131,5 +175,12 @@ class RequestHistoryRepositoryTest {
         private val items = mutableMapOf<Long, RequestEntity>()
         override suspend fun insert(request: RequestEntity) { items[request.id] = request }
         override suspend fun forUser(userId: Long): List<RequestEntity> = items.values.filter { it.userId == userId }
+        override suspend fun findById(id: Long): RequestEntity? = items[id]
+        override suspend fun deleteUnconfirmed(localId: Long, userId: Long, clientRequestId: String): Int {
+            val item = items[localId] ?: return 0
+            if (item.userId != userId || item.clientRequestId != clientRequestId || item.submissionState != RequestSubmissionState.UNCONFIRMED) return 0
+            items.remove(localId)
+            return 1
+        }
     }
 }
