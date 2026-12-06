@@ -8,4 +8,5 @@ sealed interface RequestSubmissionResult {
     data object Created : RequestSubmissionResult
     data class Invalid(val commentError: String?, val addressError: String?) : RequestSubmissionResult
     data object Unconfirmed : RequestSubmissionResult
+    data object SessionChanged : RequestSubmissionResult
 }

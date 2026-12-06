@@ -50,6 +50,7 @@ class ServiceDetailViewModel(private val submission: RequestSubmissionSource) : 
                     RequestSubmissionResult.Created -> state.copy(created = true)
                     is RequestSubmissionResult.Invalid -> state.copy(commentError = result.commentError, addressError = result.addressError)
                     RequestSubmissionResult.Unconfirmed -> state.copy(error = "Ответ не получен. Заявка сохранена на устройстве; проверьте историю перед повторной отправкой.")
+                    RequestSubmissionResult.SessionChanged -> state.copy(error = "Сеанс изменился. Войдите снова и проверьте историю заявок.")
                 }
             } catch (exception: CancellationException) {
                 throw exception

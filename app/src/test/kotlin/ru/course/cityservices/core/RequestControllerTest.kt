@@ -11,6 +11,7 @@ import org.junit.Test
 import ru.course.cityservices.analytic.AnalyticsTracker
 import ru.course.cityservices.data.RequestHistoryRepository
 import ru.course.cityservices.data.RequestSubmitter
+import ru.course.cityservices.domain.RequestSubmissionResult
 import ru.course.cityservices.model.RequestResponse
 import ru.course.cityservices.model.RequestSubmissionState
 import ru.course.cityservices.model.ServiceResponse
@@ -66,6 +67,26 @@ class RequestControllerTest {
         assertEquals(10L, state.notifications.single().requestId)
     }
 
+    @Test
+    fun `submission without session does not call api`() = runTest {
+        assertEquals(RequestSubmissionResult.SessionChanged, controller.submitRequest(1, "Road needs repair", "Main street 12"))
+        assertEquals(0, api.createCalls)
+    }
+
+    @Test
+    fun `submission from previous session does not report success to new user`() = runTest {
+        state.login(1, "First")
+        val running = async { controller.submitRequest(1, "Road needs repair", "Main street 12") }
+        entered.await()
+        state.reset()
+        state.login(2, "Second")
+        gate.complete(Unit)
+
+        assertEquals(RequestSubmissionResult.SessionChanged, running.await())
+        assertEquals(1, dao.forUser(1).size)
+        assertTrue(dao.forUser(2).isEmpty())
+    }
+
     private fun request(status: String) = RequestEntity(
         10L, 1L, 1L, status, "Road needs repair", "Main street, 12",
         Instant.parse("2026-01-01T10:00:00Z"),
@@ -88,6 +109,7 @@ class RequestControllerTest {
         private val gate: CompletableDeferred<Unit>,
         private val entered: CompletableDeferred<Unit>,
     ) : CityApi {
+        var createCalls = 0
         override suspend fun getRequests(userId: Long): List<RequestResponse> {
             entered.complete(Unit)
             gate.await()
@@ -95,6 +117,11 @@ class RequestControllerTest {
         }
         override suspend fun login(username: String, password: String): AuthResponse = error("Not used")
         override suspend fun getServices(): List<ServiceResponse> = error("Not used")
-        override suspend fun createRequest(userId: Long, serviceId: Long, comment: String, address: String, clientRequestId: String?): RequestResponse = error("Not used")
+        override suspend fun createRequest(userId: Long, serviceId: Long, comment: String, address: String, clientRequestId: String?): RequestResponse {
+            createCalls++
+            entered.complete(Unit)
+            gate.await()
+            return RequestResponse(100L, userId, serviceId, "Создана", comment, address, Instant.parse("2026-01-01T10:00:00Z"), clientRequestId)
+        }
     }
 }

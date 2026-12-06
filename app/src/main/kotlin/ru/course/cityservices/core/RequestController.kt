@@ -18,8 +18,12 @@ class RequestController(
 ) : RequestHistorySource, RequestSubmissionSource {
     private var notificationId = 1L
 
-    override suspend fun submitRequest(serviceId: Long, comment: String, address: String): RequestSubmissionResult =
-        submitter.submit(state.userId, serviceId, comment, address)
+    override suspend fun submitRequest(serviceId: Long, comment: String, address: String): RequestSubmissionResult {
+        if (!state.isLoggedIn) return RequestSubmissionResult.SessionChanged
+        val generation = state.sessionGeneration
+        val result = submitter.submit(state.userId, serviceId, comment, address)
+        return if (generation == state.sessionGeneration) result else RequestSubmissionResult.SessionChanged
+    }
 
     override suspend fun loadLocalRequests(): List<RequestItem> = history.loadForUser(state.userId)
 
