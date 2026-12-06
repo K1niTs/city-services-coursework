@@ -108,13 +108,9 @@ class RequestSubmitterTest {
         val failingAnalytics = AnalyticsTracker { _, _ -> throw failure }
         val requestSubmitter = RequestSubmitter(api, dao, failingAnalytics, localId = { 999L }, now = { time })
 
-        try {
-            requestSubmitter.submit(7L, 3L, "Road needs repair", "Main street, 12")
-            fail("Expected analytics failure")
-        } catch (actual: IllegalStateException) {
-            assertSame(failure, actual)
-        }
+        val result = requestSubmitter.submit(7L, 3L, "Road needs repair", "Main street, 12")
 
+        assertEquals(RequestSubmissionResult.Created, result)
         assertEquals(1, dao.insertCalls)
         assertEquals(100L, dao.items.single().id)
     }

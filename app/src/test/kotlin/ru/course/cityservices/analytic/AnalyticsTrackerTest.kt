@@ -15,4 +15,12 @@ class AnalyticsTrackerTest {
         assertEquals(listOf("service_opened" to mapOf("id" to "42")), logged)
         assertEquals(listOf("service_opened"), tracker.recentEvents().map { it.first })
     }
+    @Test
+    fun `logger failure does not interrupt event tracking`() {
+        val tracker = AnalyticsTracker { _, _ -> throw IllegalStateException("logger unavailable") }
+
+        tracker.track("request_created")
+
+        assertEquals(listOf("request_created"), tracker.recentEvents().map { it.first })
+    }
 }
