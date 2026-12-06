@@ -12,6 +12,7 @@ fun RequestResponse.toEntity(): RequestEntity = RequestEntity(
     comment = comment,
     address = address,
     createdAt = createdAt,
+    clientRequestId = clientRequestId,
 )
 
 fun RequestEntity.toItem(): RequestItem = RequestItem(

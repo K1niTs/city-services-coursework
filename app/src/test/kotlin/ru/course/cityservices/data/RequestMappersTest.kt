@@ -18,9 +18,11 @@ class RequestMappersTest {
             comment = "Road needs repair",
             address = "Main street, 12",
             createdAt = Instant.parse("2026-01-01T10:00:00Z"),
+            clientRequestId = "client-key",
         )
 
         val entity = original.toEntity()
+        assertEquals("client-key", entity.clientRequestId)
         assertEquals(
             RequestItem(
                 original.id, original.userId, original.serviceId, original.status,

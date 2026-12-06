@@ -17,4 +17,5 @@ data class RequestEntity(
     val createdAt: Instant,
     @ColumnInfo(defaultValue = "'LEGACY'")
     val submissionState: String = RequestSubmissionState.CONFIRMED,
+    val clientRequestId: String? = null,
 )

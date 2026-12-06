@@ -32,7 +32,7 @@ object ServiceLocator {
         val ids = FakeServerIdStore(appContext)
         val api = FakeApi(nextRequestId = ids::nextId)
         val database = Room.databaseBuilder(appContext, AppDatabase::class.java, "city-services.db")
-            .addMigrations(AppDatabase.MIGRATION_1_2)
+            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3)
             .build()
         val analytics = AnalyticsTracker(AndroidAnalyticsLogger())
         val sessionManager = SessionManager(api, SessionStore(appContext), analytics)
