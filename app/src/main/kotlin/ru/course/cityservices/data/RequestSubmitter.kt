@@ -16,7 +16,7 @@ class RequestSubmitter(
     private val api: CityApi,
     private val requests: RequestDao,
     private val analytics: AnalyticsTracker,
-    private val localId: () -> Long = System::currentTimeMillis,
+    private val localId: suspend () -> Long,
     private val now: () -> Instant = { Clock.System.now() },
     private val requestKey: () -> String = { UUID.randomUUID().toString() },
 ) {

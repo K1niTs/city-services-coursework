@@ -80,8 +80,8 @@ class FakeApi(private val nextRequestId: (suspend () -> Long)? = null) : CityApi
         )
     )
 
-    // Состояние сервера. Идентификаторы выдаёт сервер (100001, 100002, ...),
-    // поэтому они отличаются от локальных (System.currentTimeMillis())
+    // Состояние сервера хранится в памяти; новые идентификаторы при запуске
+    // приложения выдаёт отдельный счётчик, переданный в конструктор.
     private val serverRequests = mutableListOf<RequestResponse>()
     private var nextServerId = 100_001L
 

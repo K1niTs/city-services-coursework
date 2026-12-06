@@ -13,6 +13,7 @@ import ru.course.cityservices.network.FakeApi
 import ru.course.cityservices.state.AppState
 import ru.course.cityservices.storage.AppDatabase
 import ru.course.cityservices.storage.FakeServerIdStore
+import ru.course.cityservices.storage.LocalRequestIdStore
 import ru.course.cityservices.storage.SessionStore
 
 object ServiceLocator {
@@ -36,7 +37,8 @@ object ServiceLocator {
             .build()
         val analytics = AnalyticsTracker(AndroidAnalyticsLogger())
         val sessionManager = SessionManager(api, SessionStore(appContext), analytics)
-        val submitter = RequestSubmitter(api, database.requestDao(), analytics)
+        val localIds = LocalRequestIdStore(appContext)
+        val submitter = RequestSubmitter(api, database.requestDao(), analytics, localId = localIds::nextId)
         val history = RequestHistoryRepository(api, database.requestDao(), analytics)
 
         val appState = AppState()

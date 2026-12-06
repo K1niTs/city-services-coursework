@@ -137,7 +137,7 @@ private fun RequestCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     modifier = Modifier.weight(weight = 1f),
-                    text = "Заявка №${request.id}",
+                    text = if (request.id < 0 && request.submissionState == RequestSubmissionState.UNCONFIRMED) "Заявка" else "Заявка №${request.id}",
                     style = MaterialTheme.typography.titleSmall,
                 )
                 StatusBadge(statusTitle = request.displayStatus())

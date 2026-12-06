@@ -29,7 +29,7 @@ class RequestControllerTest {
     private val analytics = AnalyticsTracker { _, _ -> }
     private val api = DelayedApi(gate, entered)
     private val controller = RequestController(
-        RequestSubmitter(api, dao, analytics),
+        RequestSubmitter(api, dao, analytics, localId = { -1L }),
         RequestHistoryRepository(api, dao, analytics),
         state,
     )
